@@ -2,42 +2,40 @@ import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
 import '../models/emergency_info.dart';
+import '../services/emergency_actions.dart';
+import '../services/location_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
+import '../widgets/emergency_toolkit_sheet.dart';
 import '../widgets/status_pill.dart';
 
-/// Public Mode Emergency Info tab: offline-ready Kerala helplines, nearby
-/// relief camps & hospitals, and the Join as a Volunteer CTA.
+/// Public Mode Emergency Info tab: offline-ready Kerala helplines (real tel:
+/// dial), Emergency Toolkit (SOS Strobe, Torch, GPS SMS, WhatsApp SOS), quick
+/// links to Relief Map and Camp Supplies / I Am Safe, nearby hospitals/camps,
+/// and the Join as a Volunteer CTA.
 class EmergencyInfoScreen extends StatelessWidget {
   const EmergencyInfoScreen({
     super.key,
     required this.showMalayalam,
     required this.onJoinAsVolunteer,
+    this.detectedLocation,
+    this.onOpenMap,
+    this.onOpenCommunityHub,
   });
 
   final bool showMalayalam;
   final VoidCallback onJoinAsVolunteer;
-
-  void _showDialConfirmation(BuildContext context, KeralaHelpline line) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'Dial ${line.number} (${line.title}) on your phone dialer.',
-          ),
-          backgroundColor: line.isUrgent
-              ? AppColors.emergencyRed
-              : AppColors.navy,
-        ),
-      );
-  }
+  final DetectedLocation? detectedLocation;
+  final VoidCallback? onOpenMap;
+  final VoidCallback? onOpenCommunityHub;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     const helplines = MockData.keralaHelplines;
     const places = MockData.nearbyReliefPlaces;
+    final location =
+        detectedLocation ?? const DetectedLocation.unavailable();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -58,7 +56,7 @@ class EmergencyInfoScreen extends StatelessWidget {
                   Text(
                     showMalayalam
                         ? 'അടിയന്തര ഹെൽപ്പ്‌ലൈൻ · ഓഫ്‌ലൈൻ ലഭ്യം'
-                        : 'Offline-ready Kerala helplines & relief centres',
+                        : 'Offline-ready Kerala helplines, tools & relief centres',
                     style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
                   ),
                 ],
@@ -126,7 +124,7 @@ class EmergencyInfoScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
@@ -139,7 +137,120 @@ class EmergencyInfoScreen extends StatelessWidget {
             label: const Text('Join as a Volunteer'),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
+
+        // Emergency Utility Toolkit (SOS Strobe, Torch, GPS SMS, WhatsApp)
+        AppCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Emergency Toolkit',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ToolTile(
+                      icon: Icons.flare_rounded,
+                      label: 'SOS Strobe',
+                      color: AppColors.emergencyRed,
+                      bg: AppColors.emergencyRedSoft,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              const SosStrobeScreen(initialTorchMode: false),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ToolTile(
+                      icon: Icons.flashlight_on_rounded,
+                      label: 'Torch',
+                      color: AppColors.navy,
+                      bg: AppColors.navySoft,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              const SosStrobeScreen(initialTorchMode: true),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ToolTile(
+                      icon: Icons.sms_outlined,
+                      label: 'GPS SMS',
+                      color: AppColors.amberDark,
+                      bg: AppColors.amberSoft,
+                      onTap: () => EmergencyActions.sendGpsSms(
+                        context,
+                        location: location,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ToolTile(
+                      icon: Icons.share_location_rounded,
+                      label: 'WhatsApp',
+                      color: AppColors.green,
+                      bg: AppColors.greenSoft,
+                      onTap: () => EmergencyActions.shareWhatsAppSos(
+                        context,
+                        location: location,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (onOpenMap != null || onOpenCommunityHub != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (onOpenMap != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: onOpenMap,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 42),
+                          ),
+                          icon: const Icon(Icons.map_outlined, size: 17),
+                          label: const Text('Relief Map'),
+                        ),
+                      ),
+                    if (onOpenMap != null && onOpenCommunityHub != null)
+                      const SizedBox(width: 8),
+                    if (onOpenCommunityHub != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: onOpenCommunityHub,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 42),
+                          ),
+                          icon: const Icon(
+                            Icons.inventory_2_outlined,
+                            size: 17,
+                          ),
+                          label: const Text('Supplies & Safe'),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
 
         Text(
           'Kerala Emergency Helplines',
@@ -150,7 +261,11 @@ class EmergencyInfoScreen extends StatelessWidget {
         for (var i = 0; i < helplines.length; i++) ...[
           _HelplineCard(
             helpline: helplines[i],
-            onTap: () => _showDialConfirmation(context, helplines[i]),
+            onTap: () => EmergencyActions.callNumber(
+              context,
+              number: helplines[i].number,
+              label: helplines[i].title,
+            ),
           ),
           if (i < helplines.length - 1) const SizedBox(height: 10),
         ],
@@ -167,6 +282,54 @@ class EmergencyInfoScreen extends StatelessWidget {
           if (i < places.length - 1) const SizedBox(height: 10),
         ],
       ],
+    );
+  }
+}
+
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.bg,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color bg;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.22)),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: color,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

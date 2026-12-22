@@ -3,28 +3,42 @@ import 'package:flutter/material.dart';
 import 'data/mock_data.dart';
 import 'data/weather_mock_data.dart';
 import 'models/chat_message.dart';
+import 'models/community_hub.dart';
 import 'models/help_ticket.dart';
 import 'models/radio_channel.dart';
 import 'models/squad.dart';
 import 'models/volunteer_opportunity.dart';
+import 'models/weather_alert.dart';
 import 'screens/alerts_weather_screen.dart';
+import 'screens/community_hub_screen.dart';
 import 'screens/dispatch_screen.dart';
 import 'screens/emergency_info_screen.dart';
 import 'screens/programs_and_drives_screen.dart';
 import 'screens/public_help_screen.dart';
+import 'screens/relief_map_screen.dart';
 import 'screens/squad_chat_screen.dart';
 import 'screens/squad_screen.dart';
 import 'screens/walkie_talkie_screen.dart';
 import 'services/location_service.dart';
+import 'services/weather_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/brand_app_bar.dart';
 import 'widgets/request_modals.dart';
 import 'widgets/volunteer_registration_sheet.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.locationService});
+  const AppShell({
+    super.key,
+    this.locationService,
+    this.weatherService,
+    this.isDarkMode = false,
+    this.onToggleTheme,
+  });
 
   final LocationService? locationService;
+  final WeatherService? weatherService;
+  final bool isDarkMode;
+  final VoidCallback? onToggleTheme;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -40,8 +54,15 @@ class _AppShellState extends State<AppShell> {
 
   late final LocationService _locationService =
       widget.locationService ?? const LocationService();
+  late final WeatherService _weatherService =
+      widget.weatherService ?? WeatherService();
+
   DetectedLocation _detectedLocation = const DetectedLocation.detecting();
   String _selectedDistrict = WeatherMockData.defaultDistrict;
+  DistrictWeather? _liveWeather;
+  bool _isWeatherLive = false;
+  bool _isRefreshingWeather = false;
+
   final Set<String> _checkedActionIds = <String>{'rain-2'};
 
   late List<HelpTicket> _tickets = MockData.initialTickets();
@@ -50,12 +71,16 @@ class _AppShellState extends State<AppShell> {
   late List<ChatMessage> _chatMessages = MockData.initialChatMessages();
   late List<RadioTransmission> _transmissions =
       MockData.initialTransmissions();
+  late List<CampSupplyNeed> _campSupplies = CommunityMockData.initialSupplies();
+  late List<SafetyCheckIn> _safetyCheckIns =
+      CommunityMockData.initialCheckIns();
   VolunteerProfile _profile = MockData.currentVolunteer;
 
   @override
   void initState() {
     super.initState();
     _detectLocationOnLaunch();
+    _fetchWeatherFor(_selectedDistrict);
   }
 
   Future<void> _detectLocationOnLaunch() async {
@@ -63,11 +88,36 @@ class _AppShellState extends State<AppShell> {
       fallbackDistrict: _selectedDistrict,
     );
     if (!mounted) return;
-    // Do not override if the user manually picked a district while detecting.
     if (_detectedLocation.status == LocationDetectionStatus.manual) return;
+    final districtChanged = result.district != _selectedDistrict;
     setState(() {
       _detectedLocation = result;
       _selectedDistrict = result.district;
+    });
+    if (districtChanged) {
+      _fetchWeatherFor(result.district);
+    }
+  }
+
+  Future<void> _fetchWeatherFor(
+    String district, {
+    bool forceRefresh = false,
+  }) async {
+    setState(() => _isRefreshingWeather = true);
+    final result = await _weatherService.fetchForDistrict(
+      district,
+      forceRefresh: forceRefresh,
+    );
+    if (!mounted || district != _selectedDistrict) {
+      if (mounted) {
+        setState(() => _isRefreshingWeather = false);
+      }
+      return;
+    }
+    setState(() {
+      _liveWeather = result.weather;
+      _isWeatherLive = result.isLive;
+      _isRefreshingWeather = false;
     });
   }
 
@@ -106,7 +156,10 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       _selectedDistrict = district;
       _detectedLocation = DetectedLocation.manual(district);
+      _liveWeather = WeatherMockData.forDistrict(district);
+      _isWeatherLive = false;
     });
+    _fetchWeatherFor(district);
   }
 
   void _toggleActionItem(String id) {
@@ -119,23 +172,86 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  void _pledgeSupply(CampSupplyNeed supply) {
+    setState(() {
+      _campSupplies = _campSupplies.map((s) {
+        if (s.id != supply.id) return s;
+        return s.copyWith(
+          pledgedQty: (s.pledgedQty + 5).clamp(0, s.neededQty),
+        );
+      }).toList();
+    });
+    _showMessage(
+      'Thank you! Pledged +5 ${supply.unitLabel} for ${supply.campName}.',
+      backgroundColor: AppColors.green,
+    );
+  }
+
+  void _postCheckIn(SafetyCheckIn checkIn) {
+    setState(() {
+      _safetyCheckIns = [checkIn, ..._safetyCheckIns];
+    });
+    _showMessage(
+      '${checkIn.personName} marked safe.',
+      backgroundColor: AppColors.green,
+    );
+  }
+
+  Future<void> _openMapRoute() {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReliefMapScreen(detectedLocation: _detectedLocation),
+      ),
+    );
+  }
+
+  Future<void> _openCommunityHubRoute() {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (ctx, setModalState) => CommunityHubScreen(
+            supplies: _campSupplies,
+            checkIns: _safetyCheckIns,
+            defaultLocation: _detectedLocation.displayLabel,
+            onPledgeSupply: (item) {
+              _pledgeSupply(item);
+              setModalState(() {});
+            },
+            onPostCheckIn: (entry) {
+              _postCheckIn(entry);
+              setModalState(() {});
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openAlertsRoute() {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (routeCtx) => StatefulBuilder(
+        builder: (_) => StatefulBuilder(
           builder: (ctx, setModalState) => Scaffold(
             appBar: AppBar(
               title: const Text('Alerts & Weather'),
-              backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.navy,
             ),
             body: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
                 child: AlertsWeatherScreen(
                   selectedDistrict: _selectedDistrict,
+                  liveWeather: _liveWeather,
+                  isWeatherLive: _isWeatherLive,
+                  isRefreshingWeather: _isRefreshingWeather,
                   checkedActionIds: _checkedActionIds,
                   showMalayalam: _showMalayalam,
+                  onRefreshWeather: () async {
+                    await _fetchWeatherFor(
+                      _selectedDistrict,
+                      forceRefresh: true,
+                    );
+                    setModalState(() {});
+                  },
                   onSelectDistrict: (district) {
                     _selectDistrict(district);
                     setModalState(() {});
@@ -218,8 +334,6 @@ class _AppShellState extends State<AppShell> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.card),
         ),
@@ -365,6 +479,7 @@ class _AppShellState extends State<AppShell> {
       PublicHelpScreen(
         submittedTickets: _submittedPublicTickets,
         detectedLocation: _detectedLocation,
+        liveWeather: _liveWeather,
         onSelectDistrict: _selectDistrict,
         onOpenAlertsTab: () => setState(() => _publicIndex = 1),
         showMalayalam: _showMalayalam,
@@ -374,6 +489,11 @@ class _AppShellState extends State<AppShell> {
       ),
       AlertsWeatherScreen(
         selectedDistrict: _selectedDistrict,
+        liveWeather: _liveWeather,
+        isWeatherLive: _isWeatherLive,
+        isRefreshingWeather: _isRefreshingWeather,
+        onRefreshWeather: () =>
+            _fetchWeatherFor(_selectedDistrict, forceRefresh: true),
         onSelectDistrict: _selectDistrict,
         checkedActionIds: _checkedActionIds,
         onToggleActionItem: _toggleActionItem,
@@ -381,7 +501,10 @@ class _AppShellState extends State<AppShell> {
       ),
       EmergencyInfoScreen(
         showMalayalam: _showMalayalam,
+        detectedLocation: _detectedLocation,
         onJoinAsVolunteer: () => _openRegistration(editingExisting: false),
+        onOpenMap: _openMapRoute,
+        onOpenCommunityHub: _openCommunityHubRoute,
       ),
     ];
 
@@ -391,8 +514,11 @@ class _AppShellState extends State<AppShell> {
         onDuty: _profile.onDuty,
         squadName: _profile.squadName,
         detectedLocation: _detectedLocation,
+        liveWeather: _liveWeather,
         onSelectDistrict: _selectDistrict,
         onOpenWeatherAlerts: _openAlertsRoute,
+        onOpenMap: _openMapRoute,
+        onOpenCommunityHub: _openCommunityHubRoute,
         showMalayalam: _showMalayalam,
         onToggleDuty: _toggleDuty,
         onClaimTicket: _claimTicket,
@@ -431,6 +557,8 @@ class _AppShellState extends State<AppShell> {
       appBar: BrandAppBar(
         showMalayalam: _showMalayalam,
         isVolunteerMode: _isVolunteerMode,
+        isDarkMode: widget.isDarkMode,
+        onToggleTheme: widget.onToggleTheme,
         onToggleMode: _toggleMode,
         onToggleLanguage: () =>
             setState(() => _showMalayalam = !_showMalayalam),
@@ -450,10 +578,17 @@ class _AppShellState extends State<AppShell> {
         ),
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
+        decoration: BoxDecoration(
+          color: widget.isDarkMode
+              ? const Color(0xFF131D2E)
+              : AppColors.surface,
           border: Border(
-            top: BorderSide(color: AppColors.border, width: 1),
+            top: BorderSide(
+              color: widget.isDarkMode
+                  ? const Color(0xFF243248)
+                  : AppColors.border,
+              width: 1,
+            ),
           ),
         ),
         child: _isVolunteerMode

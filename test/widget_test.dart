@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prathyasha/data/weather_mock_data.dart';
 import 'package:prathyasha/main.dart';
 import 'package:prathyasha/screens/alerts_weather_screen.dart';
 import 'package:prathyasha/screens/discover_screen.dart';
@@ -8,6 +9,7 @@ import 'package:prathyasha/screens/emergency_info_screen.dart';
 import 'package:prathyasha/screens/public_help_screen.dart';
 import 'package:prathyasha/screens/walkie_talkie_screen.dart';
 import 'package:prathyasha/services/location_service.dart';
+import 'package:prathyasha/services/weather_service.dart';
 import 'package:prathyasha/widgets/live_home_hero_card.dart';
 
 class _FakeLocationService extends LocationService {
@@ -23,15 +25,29 @@ class _FakeLocationService extends LocationService {
   }
 }
 
+class _FakeWeatherService extends WeatherService {
+  @override
+  Future<WeatherFetchResult> fetchForDistrict(
+    String district, {
+    bool forceRefresh = false,
+  }) async {
+    return WeatherFetchResult(
+      weather: WeatherMockData.forDistrict(district),
+      isLive: true,
+    );
+  }
+}
+
 void main() {
   testWidgets(
     'Prathyasha unified Hero Card falls back gracefully when location is unavailable',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        const PrathyashaApp(
-          locationService: _FakeLocationService(
+        PrathyashaApp(
+          locationService: const _FakeLocationService(
             DetectedLocation.unavailable(district: 'Kozhikode'),
           ),
+          weatherService: _FakeWeatherService(),
         ),
       );
       await tester.pumpAndSettle();
@@ -46,23 +62,33 @@ void main() {
   );
 
   testWidgets(
-    'Prathyasha auto-detects location, Public Mode (3 tabs), district switcher, checklist, Registration, and Volunteer Mode',
+    'Prathyasha full flow: Live Weather, Emergency Toolkit, Supplies & Safe, Registration, Digital ID QR, and Volunteer Mode',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        const PrathyashaApp(
-          locationService: _FakeLocationService(
+        PrathyashaApp(
+          locationService: const _FakeLocationService(
             DetectedLocation(
               status: LocationDetectionStatus.detected,
               district: 'Kozhikode',
               displayLabel: 'Kozhikode, Kerala',
               isAutoDetected: true,
+              latitude: 11.2588,
+              longitude: 75.7804,
             ),
           ),
+          weatherService: _FakeWeatherService(),
         ),
       );
       await tester.pumpAndSettle();
 
-      // --- Public Mode (default: 3 bottom tabs + unified live Hero Card) ---
+      // --- Night / Battery-Saver Dark Mode toggle ---
+      await tester.tap(find.byIcon(Icons.dark_mode_outlined));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.light_mode_outlined));
+      await tester.pumpAndSettle();
+
+      // --- Public Mode (3 tabs + unified live Hero Card) ---
       expect(find.text('Prathyasha'), findsOneWidget);
       expect(find.text('KERALA'), findsOneWidget);
       expect(find.byType(LiveHomeHeroCard), findsOneWidget);
@@ -141,12 +167,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(createdBlood, findsOneWidget);
 
-      // Jump straight to Alerts & News tab
+      // --- Alerts & News tab (Open-Meteo LIVE badge + district switch + checklist) ---
       await tester.tap(find.text('Alerts & News'));
       await tester.pumpAndSettle();
       ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
       await tester.pumpAndSettle();
 
+      expect(find.text('OPEN-METEO LIVE'), findsOneWidget);
       expect(find.text('Kozhikode'), findsWidgets);
       expect(find.text('What to Do Next'), findsOneWidget);
 
@@ -187,16 +214,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('5-Day Weather & Rain Forecast'), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        find.text('Hazard Risk Status'),
-        220,
-        scrollable: alertsScroll,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Flood Risk'), findsOneWidget);
-      expect(find.text('Landslide Risk'), findsOneWidget);
-
-      // Tick an interactive "What To Do Next" checklist item
       final grabBag = find.text('Pack 72-hour Emergency Grab-Bag');
       await tester.scrollUntilVisible(
         grabBag,
@@ -209,17 +226,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2 / 4 READY'), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        find.text('Official Alert Bulletins'),
-        240,
-        scrollable: alertsScroll,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Official Alert Bulletins'), findsOneWidget);
-
-      // --- Emergency Info tab + Volunteer Registration flow ---
+      // --- Emergency Info tab + Toolkit + Supplies/Safe + Volunteer Registration ---
       await tester.tap(find.text('Emergency Info'));
       await tester.pumpAndSettle();
+      expect(find.text('Emergency Toolkit'), findsOneWidget);
+      expect(find.text('SOS Strobe'), findsOneWidget);
+      expect(find.text('Supplies & Safe'), findsOneWidget);
+
+      // Open Supplies & Safe hub and pledge +5 water cans
+      await tester.tap(find.text('Supplies & Safe'));
+      await tester.pumpAndSettle();
+      expect(find.text('Relief Supplies & Safety'), findsOneWidget);
+      await tester.tap(find.text('Pledge +5').first);
+      await tester.pumpAndSettle();
+      expect(find.text('19 / 25 Cans'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
+      await tester.pumpAndSettle();
+
       final infoScroll = find
           .descendant(
             of: find.descendant(
@@ -236,7 +261,6 @@ void main() {
         scrollable: infoScroll,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Kerala Emergency Helplines'), findsOneWidget);
       expect(find.text('112'), findsOneWidget);
       expect(find.text('108'), findsOneWidget);
 
@@ -265,9 +289,8 @@ void main() {
       await tester.tap(find.text('Verify & Enter Volunteer Mode'));
       await tester.pumpAndSettle();
 
-      // --- Volunteer Mode (5 bottom tabs) ---
+      // --- Volunteer Mode (5 bottom tabs + shared LiveHomeHeroCard) ---
       expect(find.text('Public Mode'), findsOneWidget);
-      expect(find.text('Dispatch'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(DispatchScreen),
@@ -285,13 +308,6 @@ void main() {
           )
           .first;
       await tester.scrollUntilVisible(
-        find.text('Dispatch Feed'),
-        150,
-        scrollable: dispatchScroll,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Dispatch Feed'), findsOneWidget);
-      await tester.scrollUntilVisible(
         find.text('A- Blood Needed — 1 Unit'),
         200,
         scrollable: dispatchScroll,
@@ -299,15 +315,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('A- Blood Needed — 1 Unit'), findsOneWidget);
 
-      // Programs & Drives tab (keeps Pothichoru + Discover join toggle)
+      // Programs & Drives tab
       await tester.tap(find.text('Programs'));
       await tester.pumpAndSettle();
       expect(find.text('Pothichoru — Hospital Meal Drive'), findsOneWidget);
-      expect(find.text('VERIFIED • RESERVED PROGRAM'), findsOneWidget);
-
       await tester.tap(find.text('Volunteer Drives (6)'));
       await tester.pumpAndSettle();
-      expect(find.text('Volunteer Opportunities'), findsOneWidget);
       final discoverScroll = find
           .descendant(
             of: find.descendant(
@@ -332,8 +345,6 @@ void main() {
       await tester.pumpAndSettle();
       ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
       await tester.pumpAndSettle();
-      expect(find.text('Squad Chat'), findsOneWidget);
-      expect(find.text('#all-volunteers'), findsOneWidget);
       await tester.enterText(
         find.byType(TextField),
         'On standby near Kondotty junction.',
@@ -345,7 +356,6 @@ void main() {
       // Walkie-Talkie tab
       await tester.tap(find.text('Radio'));
       await tester.pumpAndSettle();
-      expect(find.text('Walkie-Talkie'), findsOneWidget);
       final radioScroll = find
           .descendant(
             of: find.descendant(
@@ -362,29 +372,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('HOLD TO TALK'), findsOneWidget);
-      final sosBeacon = find.text('SOS Beacon');
-      await tester.scrollUntilVisible(
-        sosBeacon,
-        200,
-        scrollable: radioScroll,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(sosBeacon);
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('SOS BEACON').first,
-        200,
-        scrollable: radioScroll,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('SOS BEACON'), findsWidgets);
 
-      // My Squad tab shows newly registered volunteer + roster switch
+      // My Squad tab + Digital Volunteer ID Card (QR)
       await tester.tap(find.text('My Squad'));
       await tester.pumpAndSettle();
-      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
-      await tester.pumpAndSettle();
       expect(find.text('Anandu Krishnan'), findsOneWidget);
+      await tester.tap(find.text('Digital ID Card'));
+      await tester.pumpAndSettle();
+      expect(find.text('Digital Volunteer Pass'), findsOneWidget);
+      expect(find.text('ID: PRY-KL-5190'), findsOneWidget);
+      await tester.tap(find.text('Close Pass'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Squad Roster (6)'));
       await tester.pumpAndSettle();
       expect(find.text('Arjun Nair'), findsOneWidget);

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../data/weather_mock_data.dart';
 import '../models/weather_alert.dart';
+import '../services/emergency_actions.dart';
 import '../theme/app_theme.dart';
 import '../widgets/district_alert_widgets.dart';
+import '../widgets/status_pill.dart';
 
 /// Sleek IMD/KSDMA Alerts & Weather Hub usable both as a Public Mode tab and
 /// as a quick-access modal screen from Volunteer Mode.
@@ -15,6 +17,10 @@ class AlertsWeatherScreen extends StatefulWidget {
     required this.checkedActionIds,
     required this.onToggleActionItem,
     required this.showMalayalam,
+    this.liveWeather,
+    this.isWeatherLive = false,
+    this.isRefreshingWeather = false,
+    this.onRefreshWeather,
   });
 
   final String selectedDistrict;
@@ -22,6 +28,10 @@ class AlertsWeatherScreen extends StatefulWidget {
   final Set<String> checkedActionIds;
   final ValueChanged<String> onToggleActionItem;
   final bool showMalayalam;
+  final DistrictWeather? liveWeather;
+  final bool isWeatherLive;
+  final bool isRefreshingWeather;
+  final VoidCallback? onRefreshWeather;
 
   @override
   State<AlertsWeatherScreen> createState() => _AlertsWeatherScreenState();
@@ -60,24 +70,15 @@ class _AlertsWeatherScreenState extends State<AlertsWeatherScreen> {
   }
 
   void _onTapHelpline(String number, String label) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Dial $number ($label) on your phone dialer.'),
-          backgroundColor: number == '112' || number == '108'
-              ? AppColors.emergencyRed
-              : AppColors.navy,
-        ),
-      );
+    EmergencyActions.callNumber(context, number: number, label: label);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final weather = WeatherMockData.forDistrict(widget.selectedDistrict);
+    final weather = widget.liveWeather ??
+        WeatherMockData.forDistrict(widget.selectedDistrict);
 
-    // Put bulletins matching the selected district first while keeping all visible.
     final sortedBulletins = [...WeatherMockData.officialBulletins]
       ..sort((a, b) {
         final aMatch = a.district == widget.selectedDistrict ? 0 : 1;
@@ -89,12 +90,51 @@ class _AlertsWeatherScreenState extends State<AlertsWeatherScreen> {
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
-        // Live Date, Time & District Strip
         LiveClockDistrictStrip(
           selectedDistrict: widget.selectedDistrict,
           onSelectDistrict: widget.onSelectDistrict,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
+
+        // Live Open-Meteo source status + refresh button
+        Row(
+          children: [
+            StatusPill(
+              label: widget.isWeatherLive
+                  ? 'OPEN-METEO LIVE'
+                  : 'OFFLINE PREVIEW CACHE',
+              icon: widget.isWeatherLive
+                  ? Icons.cloud_done_rounded
+                  : Icons.cloud_off_outlined,
+              foregroundColor:
+                  widget.isWeatherLive ? AppColors.green : AppColors.navy,
+              backgroundColor: widget.isWeatherLive
+                  ? AppColors.greenSoft
+                  : AppColors.navySoft,
+              borderColor: widget.isWeatherLive
+                  ? AppColors.greenBorder
+                  : AppColors.navyBorder,
+              dense: true,
+            ),
+            const Spacer(),
+            if (widget.onRefreshWeather != null)
+              TextButton.icon(
+                onPressed:
+                    widget.isRefreshingWeather ? null : widget.onRefreshWeather,
+                icon: widget.isRefreshingWeather
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh_rounded, size: 17),
+                label: Text(
+                  widget.isRefreshingWeather ? 'Syncing…' : 'Refresh',
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
 
         // 1. Hero Live District Alert Banner
         HeroDistrictAlertBanner(

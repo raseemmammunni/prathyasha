@@ -4,6 +4,7 @@ import '../data/mock_data.dart';
 import '../data/weather_mock_data.dart';
 import '../models/help_ticket.dart';
 import '../models/program.dart';
+import '../models/weather_alert.dart';
 import '../services/location_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/action_card.dart';
@@ -27,6 +28,7 @@ class PublicHelpScreen extends StatelessWidget {
     required this.onRequestBlood,
     required this.onRequestFood,
     required this.onRequestDisaster,
+    this.liveWeather,
   });
 
   final List<HelpTicket> submittedTickets;
@@ -37,6 +39,7 @@ class PublicHelpScreen extends StatelessWidget {
   final VoidCallback onRequestBlood;
   final VoidCallback onRequestFood;
   final VoidCallback onRequestDisaster;
+  final DistrictWeather? liveWeather;
 
   Future<void> _pickDistrict(BuildContext context) async {
     final chosen = await showDistrictPickerSheet(
@@ -52,7 +55,8 @@ class PublicHelpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final mealDrops = MockData.featuredPothichoruProgram.drops;
-    final weather = WeatherMockData.forDistrict(detectedLocation.district);
+    final weather =
+        liveWeather ?? WeatherMockData.forDistrict(detectedLocation.district);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),

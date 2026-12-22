@@ -9,6 +9,8 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onToggleLanguage,
     required this.isVolunteerMode,
     required this.onToggleMode,
+    this.isDarkMode = false,
+    this.onToggleTheme,
     this.subtitle,
   });
 
@@ -16,6 +18,8 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onToggleLanguage;
   final bool isVolunteerMode;
   final VoidCallback onToggleMode;
+  final bool isDarkMode;
+  final VoidCallback? onToggleTheme;
   final String? subtitle;
 
   @override
@@ -60,9 +64,9 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: AppColors.navy,
+                          color: isDarkMode ? Colors.white : AppColors.navy,
                           fontWeight: FontWeight.w800,
-                          fontSize: isCompact ? 16.5 : 18.5,
+                          fontSize: isCompact ? 16 : 18.5,
                           letterSpacing: -0.4,
                         ),
                       ),
@@ -75,14 +79,20 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
                           vertical: 2.5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.navySoft,
+                          color: isDarkMode
+                              ? Colors.white.withValues(alpha: 0.12)
+                              : AppColors.navySoft,
                           borderRadius: BorderRadius.circular(AppRadii.pill),
-                          border: Border.all(color: AppColors.navyBorder),
+                          border: Border.all(
+                            color: isDarkMode
+                                ? Colors.white.withValues(alpha: 0.2)
+                                : AppColors.navyBorder,
+                          ),
                         ),
                         child: Text(
                           'KERALA',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: AppColors.navy,
+                            color: isDarkMode ? Colors.white : AppColors.navy,
                             fontSize: 9.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.9,
@@ -103,7 +113,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontSize: 10.5,
-                    color: AppColors.textMuted,
+                    color: isDarkMode ? Colors.white70 : AppColors.textMuted,
                   ),
                 ),
               ],
@@ -125,7 +135,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
               borderRadius: BorderRadius.circular(AppRadii.pill),
               child: Container(
                 height: 34,
-                padding: EdgeInsets.symmetric(horizontal: isCompact ? 9 : 11),
+                padding: EdgeInsets.symmetric(horizontal: isCompact ? 8 : 11),
                 decoration: BoxDecoration(
                   color: isVolunteerMode
                       ? AppColors.greenSoft
@@ -149,10 +159,10 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
                           ? AppColors.green
                           : AppColors.navy,
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 4),
                     Text(
                       isVolunteerMode
-                          ? 'Public Mode'
+                          ? (isCompact ? 'Public' : 'Public Mode')
                           : (isCompact ? 'Volunteer' : 'Volunteer Portal'),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: isVolunteerMode
@@ -169,9 +179,21 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
         ),
+        // Night / Battery-saver toggle
+        if (onToggleTheme != null)
+          IconButton(
+            onPressed: onToggleTheme,
+            tooltip: isDarkMode ? 'Light Mode' : 'Night / Battery-Saver Mode',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              size: 20,
+              color: isDarkMode ? Colors.white : AppColors.navy,
+            ),
+          ),
         // Bilingual toggle
         Padding(
-          padding: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.only(right: 10),
           child: Semantics(
             button: true,
             label: showMalayalam

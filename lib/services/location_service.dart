@@ -20,19 +20,25 @@ class DetectedLocation {
     required this.district,
     required this.displayLabel,
     this.isAutoDetected = false,
+    this.latitude,
+    this.longitude,
   });
 
   const DetectedLocation.detecting({
     this.district = WeatherMockData.defaultDistrict,
   }) : status = LocationDetectionStatus.detecting,
        displayLabel = 'Detecting location…',
-       isAutoDetected = false;
+       isAutoDetected = false,
+       latitude = null,
+       longitude = null;
 
   const DetectedLocation.unavailable({
     this.district = WeatherMockData.defaultDistrict,
   }) : status = LocationDetectionStatus.unavailable,
        displayLabel = 'Location unavailable — Tap to select',
-       isAutoDetected = false;
+       isAutoDetected = false,
+       latitude = null,
+       longitude = null;
 
   factory DetectedLocation.manual(String district) => DetectedLocation(
     status: LocationDetectionStatus.manual,
@@ -45,6 +51,8 @@ class DetectedLocation {
   final String district;
   final String displayLabel;
   final bool isAutoDetected;
+  final double? latitude;
+  final double? longitude;
 }
 
 /// Coordinates (lat, lng) for all 14 Kerala district headquarters used for
@@ -148,6 +156,8 @@ class LocationService {
         district: resolvedDistrict,
         displayLabel: displayLabel,
         isAutoDetected: true,
+        latitude: position.latitude,
+        longitude: position.longitude,
       );
     } catch (_) {
       return DetectedLocation.unavailable(district: fallbackDistrict);

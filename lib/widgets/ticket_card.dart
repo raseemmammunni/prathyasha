@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/help_ticket.dart';
+import '../services/emergency_actions.dart';
 import '../theme/app_theme.dart';
 import 'app_card.dart';
 import 'status_pill.dart';
@@ -209,6 +210,12 @@ class TicketCard extends StatelessWidget {
                 _MetaBadge(
                   icon: Icons.call_outlined,
                   label: ticket.contactNumber!,
+                  highlight: true,
+                  onTap: () => EmergencyActions.callNumber(
+                    context,
+                    number: ticket.contactNumber!,
+                    label: ticket.id,
+                  ),
                 ),
             ],
           ),
@@ -284,34 +291,52 @@ class TicketCard extends StatelessWidget {
 }
 
 class _MetaBadge extends StatelessWidget {
-  const _MetaBadge({required this.icon, required this.label});
+  const _MetaBadge({
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.highlight = false,
+  });
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: highlight ? AppColors.navySoft : AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(8),
+        border: highlight ? Border.all(color: AppColors.navyBorder) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: AppColors.textMuted),
+          Icon(
+            icon,
+            size: 13,
+            color: highlight ? AppColors.navy : AppColors.textMuted,
+          ),
           const SizedBox(width: 4),
           Text(
             label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.textPrimary,
+              color: highlight ? AppColors.navy : AppColors.textPrimary,
               fontSize: 11.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
       ),
+    );
+    if (onTap == null) return content;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: content,
     );
   }
 }

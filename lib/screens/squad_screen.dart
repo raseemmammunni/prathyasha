@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
 import '../widgets/status_pill.dart';
 import '../widgets/ticket_card.dart';
+import '../widgets/volunteer_id_card_sheet.dart';
 
 enum _SquadView { activeTickets, squadRoster }
 
@@ -177,20 +178,40 @@ class _SquadScreenState extends State<SquadScreen> {
                 runSpacing: 6,
                 children: profile.skills.map((s) => SkillChip(label: s)).toList(),
               ),
-              if (widget.onEditRegistration != null) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: widget.onEditRegistration,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 42),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () => showVolunteerIdCardSheet(
+                        context,
+                        profile: profile,
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.navy,
+                        minimumSize: const Size(0, 42),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                      label: const Text('Digital ID Card'),
                     ),
-                    icon: const Icon(Icons.edit_outlined, size: 17),
-                    label: const Text('Update Registration / Squad Profile'),
                   ),
-                ),
-              ],
+                  if (widget.onEditRegistration != null) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: widget.onEditRegistration,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        icon: const Icon(Icons.edit_outlined, size: 17),
+                        label: const Text('Edit Profile'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),

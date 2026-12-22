@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/weather_mock_data.dart';
 import '../models/help_ticket.dart';
+import '../models/weather_alert.dart';
 import '../services/location_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
@@ -40,6 +41,9 @@ class DispatchScreen extends StatefulWidget {
     required this.onClaimTicket,
     required this.onMarkEnRoute,
     required this.onCompleteTicket,
+    this.liveWeather,
+    this.onOpenMap,
+    this.onOpenCommunityHub,
   });
 
   final List<HelpTicket> tickets;
@@ -53,6 +57,9 @@ class DispatchScreen extends StatefulWidget {
   final ValueChanged<HelpTicket> onClaimTicket;
   final ValueChanged<HelpTicket> onMarkEnRoute;
   final ValueChanged<HelpTicket> onCompleteTicket;
+  final DistrictWeather? liveWeather;
+  final VoidCallback? onOpenMap;
+  final VoidCallback? onOpenCommunityHub;
 
   @override
   State<DispatchScreen> createState() => _DispatchScreenState();
@@ -96,7 +103,7 @@ class _DispatchScreenState extends State<DispatchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final filtered = _filteredTickets;
-    final weather =
+    final weather = widget.liveWeather ??
         WeatherMockData.forDistrict(widget.detectedLocation.district);
     final openCount =
         widget.tickets.where((t) => t.status == TicketStatus.pending).length;
@@ -119,7 +126,41 @@ class _DispatchScreenState extends State<DispatchScreen> {
           onTapLocation: _pickDistrict,
           onOpenAlerts: widget.onOpenWeatherAlerts,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+
+        if (widget.onOpenMap != null || widget.onOpenCommunityHub != null) ...[
+          Row(
+            children: [
+              if (widget.onOpenMap != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onOpenMap,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      backgroundColor: AppColors.surface,
+                    ),
+                    icon: const Icon(Icons.map_outlined, size: 17),
+                    label: const Text('Relief Map'),
+                  ),
+                ),
+              if (widget.onOpenMap != null && widget.onOpenCommunityHub != null)
+                const SizedBox(width: 8),
+              if (widget.onOpenCommunityHub != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onOpenCommunityHub,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      backgroundColor: AppColors.surface,
+                    ),
+                    icon: const Icon(Icons.inventory_2_outlined, size: 17),
+                    label: const Text('Supplies & Safe'),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
 
         // Volunteer On-Duty Header Card
         AppCard(
