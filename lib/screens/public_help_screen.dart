@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
+import '../data/weather_mock_data.dart';
 import '../models/help_ticket.dart';
 import '../models/program.dart';
 import '../theme/app_theme.dart';
 import '../widgets/action_card.dart';
 import '../widgets/app_card.dart';
+import '../widgets/district_alert_widgets.dart';
 import '../widgets/status_pill.dart';
 
-/// Public Mode home tab: panic-friendly emergency request buttons, today's
-/// free Pothichoru meal points, and a clean read-only status tracker for
-/// submitted requests (no internal dispatch controls or squad rosters).
+/// Public Mode home tab: live date/time/district strip, compact IMD alert pill,
+/// panic-friendly emergency request buttons, today's free Pothichoru meal
+/// points, and a clean read-only status tracker for submitted requests.
 class PublicHelpScreen extends StatelessWidget {
   const PublicHelpScreen({
     super.key,
     required this.submittedTickets,
+    required this.selectedDistrict,
+    required this.onSelectDistrict,
+    required this.onOpenAlertsTab,
     required this.showMalayalam,
     required this.onRequestBlood,
     required this.onRequestFood,
@@ -22,6 +27,9 @@ class PublicHelpScreen extends StatelessWidget {
   });
 
   final List<HelpTicket> submittedTickets;
+  final String selectedDistrict;
+  final ValueChanged<String> onSelectDistrict;
+  final VoidCallback onOpenAlertsTab;
   final bool showMalayalam;
   final VoidCallback onRequestBlood;
   final VoidCallback onRequestFood;
@@ -31,60 +39,22 @@ class PublicHelpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final mealDrops = MockData.featuredPothichoruProgram.drops;
+    final weather = WeatherMockData.forDistrict(selectedDistrict);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
-        // Live citizen assurance banner
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            color: AppColors.navy,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF66BB6A),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.4),
-                    width: 2,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Active in Kondotty & Kozhikode • 12 volunteers nearby',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-                child: Text(
-                  'FREE AID',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: Colors.white,
-                    fontSize: 9.5,
-                    letterSpacing: 0.7,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        // Live Date, Time & District selector strip (all 14 Kerala districts)
+        LiveClockDistrictStrip(
+          selectedDistrict: selectedDistrict,
+          onSelectDistrict: onSelectDistrict,
+        ),
+        const SizedBox(height: 10),
+
+        // Compact clickable Live Alert Status Pill -> jumps to Alerts & News
+        CompactAlertBannerPill(
+          weather: weather,
+          onTap: onOpenAlertsTab,
         ),
         const SizedBox(height: 18),
 
@@ -96,7 +66,7 @@ class PublicHelpScreen extends StatelessWidget {
         Text(
           showMalayalam
               ? 'സഹായം ആവശ്യമുണ്ടോ? · ലോഗിൻ ആവശ്യമില്ല'
-              : 'Tap any option below to request urgent aid · No login required',
+              : '12 volunteers nearby · Tap any option · No login required',
           style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
         ),
         const SizedBox(height: 14),

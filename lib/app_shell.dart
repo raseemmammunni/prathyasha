@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'data/mock_data.dart';
+import 'data/weather_mock_data.dart';
 import 'models/chat_message.dart';
 import 'models/help_ticket.dart';
 import 'models/radio_channel.dart';
 import 'models/squad.dart';
 import 'models/volunteer_opportunity.dart';
+import 'screens/alerts_weather_screen.dart';
 import 'screens/dispatch_screen.dart';
 import 'screens/emergency_info_screen.dart';
 import 'screens/programs_and_drives_screen.dart';
@@ -32,6 +34,9 @@ class _AppShellState extends State<AppShell> {
   bool _showMalayalam = false;
   int _ticketCounter = 2419;
   int _messageCounter = 8;
+
+  String _selectedDistrict = WeatherMockData.defaultDistrict;
+  final Set<String> _checkedActionIds = <String>{'rain-2'};
 
   late List<HelpTicket> _tickets = MockData.initialTickets();
   late List<VolunteerOpportunity> _opportunities =
@@ -70,6 +75,54 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       _isVolunteerMode = !_isVolunteerMode;
     });
+  }
+
+  void _selectDistrict(String district) {
+    setState(() => _selectedDistrict = district);
+  }
+
+  void _toggleActionItem(String id) {
+    setState(() {
+      if (_checkedActionIds.contains(id)) {
+        _checkedActionIds.remove(id);
+      } else {
+        _checkedActionIds.add(id);
+      }
+    });
+  }
+
+  Future<void> _openAlertsRoute() {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeCtx) => StatefulBuilder(
+          builder: (ctx, setModalState) => Scaffold(
+            appBar: AppBar(
+              title: const Text('Alerts & Weather'),
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.navy,
+            ),
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: AlertsWeatherScreen(
+                  selectedDistrict: _selectedDistrict,
+                  checkedActionIds: _checkedActionIds,
+                  showMalayalam: _showMalayalam,
+                  onSelectDistrict: (district) {
+                    _selectDistrict(district);
+                    setModalState(() {});
+                  },
+                  onToggleActionItem: (id) {
+                    _toggleActionItem(id);
+                    setModalState(() {});
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openRegistration({bool editingExisting = false}) async {
@@ -283,10 +336,20 @@ class _AppShellState extends State<AppShell> {
     final publicScreens = [
       PublicHelpScreen(
         submittedTickets: _submittedPublicTickets,
+        selectedDistrict: _selectedDistrict,
+        onSelectDistrict: _selectDistrict,
+        onOpenAlertsTab: () => setState(() => _publicIndex = 1),
         showMalayalam: _showMalayalam,
         onRequestBlood: _openBloodModal,
         onRequestFood: _openFoodModal,
         onRequestDisaster: _openDisasterModal,
+      ),
+      AlertsWeatherScreen(
+        selectedDistrict: _selectedDistrict,
+        onSelectDistrict: _selectDistrict,
+        checkedActionIds: _checkedActionIds,
+        onToggleActionItem: _toggleActionItem,
+        showMalayalam: _showMalayalam,
       ),
       EmergencyInfoScreen(
         showMalayalam: _showMalayalam,
@@ -299,6 +362,8 @@ class _AppShellState extends State<AppShell> {
         tickets: _tickets,
         onDuty: _profile.onDuty,
         squadName: _profile.squadName,
+        selectedDistrict: _selectedDistrict,
+        onOpenWeatherAlerts: _openAlertsRoute,
         showMalayalam: _showMalayalam,
         onToggleDuty: _toggleDuty,
         onClaimTicket: _claimTicket,
@@ -414,6 +479,11 @@ class _AppShellState extends State<AppShell> {
                     icon: Icon(Icons.emergency_outlined),
                     selectedIcon: Icon(Icons.emergency_rounded),
                     label: 'Get Help',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.thunderstorm_outlined),
+                    selectedIcon: Icon(Icons.thunderstorm_rounded),
+                    label: 'Alerts & News',
                   ),
                   NavigationDestination(
                     icon: Icon(Icons.support_agent_outlined),

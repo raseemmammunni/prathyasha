@@ -1,35 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prathyasha/main.dart';
+import 'package:prathyasha/screens/alerts_weather_screen.dart';
 import 'package:prathyasha/screens/discover_screen.dart';
 import 'package:prathyasha/screens/dispatch_screen.dart';
+import 'package:prathyasha/screens/emergency_info_screen.dart';
+import 'package:prathyasha/screens/public_help_screen.dart';
 import 'package:prathyasha/screens/walkie_talkie_screen.dart';
 
 void main() {
   testWidgets(
-    'Prathyasha Public Mode, Registration, and Volunteer Mode 5-tab flows',
+    'Prathyasha Public Mode (3 tabs incl. Alerts & News), district switcher, checklist, Registration, and Volunteer Mode',
     (WidgetTester tester) async {
       await tester.pumpWidget(const PrathyashaApp());
       await tester.pumpAndSettle();
 
-      // --- Public Mode (default: 2 bottom tabs) ---
+      // --- Public Mode (default: 3 bottom tabs) ---
       expect(find.text('Prathyasha'), findsOneWidget);
       expect(find.text('KERALA'), findsOneWidget);
       expect(find.text('Get Help'), findsOneWidget);
+      expect(find.text('Alerts & News'), findsOneWidget);
       expect(find.text('Emergency Info'), findsOneWidget);
       expect(find.text('Request Blood'), findsOneWidget);
       expect(find.text('Request Food'), findsOneWidget);
       expect(find.text('Disaster Rescue SOS'), findsOneWidget);
 
+      final publicScroll = find
+          .descendant(
+            of: find.descendant(
+              of: find.byType(PublicHelpScreen),
+              matching: find.byType(ListView),
+            ).first,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+
       await tester.scrollUntilVisible(
         find.text("Today's Free Meal Points"),
         200,
+        scrollable: publicScroll,
       );
       await tester.pumpAndSettle();
       expect(find.text("Today's Free Meal Points"), findsOneWidget);
 
-      // Scroll back up to tap Request Blood
-      await tester.scrollUntilVisible(find.text('Request Blood'), -200);
+      await tester.scrollUntilVisible(
+        find.text('Request Blood'),
+        -200,
+        scrollable: publicScroll,
+      );
       await tester.pumpAndSettle();
 
       // Submit a Blood Request in Public Mode
@@ -51,16 +69,107 @@ void main() {
       await tester.pumpAndSettle();
 
       final createdBlood = find.text('A- Blood Needed — 1 Unit');
-      await tester.scrollUntilVisible(createdBlood, 250);
+      await tester.scrollUntilVisible(
+        createdBlood,
+        250,
+        scrollable: publicScroll,
+      );
       await tester.pumpAndSettle();
       expect(createdBlood, findsOneWidget);
 
-      // Emergency Info tab + Volunteer Registration flow
+      // --- Alerts & News tab: Hero banner, district switcher, checklist, bulletins ---
+      await tester.tap(find.text('Alerts & News'));
+      await tester.pumpAndSettle();
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kozhikode'), findsWidgets);
+      expect(find.text('What to Do Next'), findsOneWidget);
+
+      // Switch district from Kozhikode -> Wayanad (Red Alert)
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Wayanad'),
+        250,
+        scrollable: find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wayanad'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wayanad'), findsWidgets);
+      expect(find.textContaining('RED ALERT'), findsWidgets);
+
+      final alertsScroll = find
+          .descendant(
+            of: find.descendant(
+              of: find.byType(AlertsWeatherScreen),
+              matching: find.byType(ListView),
+            ).first,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+
+      await tester.scrollUntilVisible(
+        find.text('5-Day Weather & Rain Forecast'),
+        220,
+        scrollable: alertsScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('5-Day Weather & Rain Forecast'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Hazard Risk Status'),
+        220,
+        scrollable: alertsScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Flood Risk'), findsOneWidget);
+      expect(find.text('Landslide Risk'), findsOneWidget);
+
+      // Tick an interactive "What To Do Next" checklist item
+      final grabBag = find.text('Pack 72-hour Emergency Grab-Bag');
+      await tester.scrollUntilVisible(
+        grabBag,
+        220,
+        scrollable: alertsScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 4 READY'), findsOneWidget);
+      await tester.tap(grabBag);
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 4 READY'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Official Alert Bulletins'),
+        240,
+        scrollable: alertsScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Official Alert Bulletins'), findsOneWidget);
+
+      // --- Emergency Info tab + Volunteer Registration flow ---
       await tester.tap(find.text('Emergency Info'));
       await tester.pumpAndSettle();
+      final infoScroll = find
+          .descendant(
+            of: find.descendant(
+              of: find.byType(EmergencyInfoScreen),
+              matching: find.byType(ListView),
+            ).first,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+
       await tester.scrollUntilVisible(
         find.text('Kerala Emergency Helplines'),
         200,
+        scrollable: infoScroll,
       );
       await tester.pumpAndSettle();
       expect(find.text('Kerala Emergency Helplines'), findsOneWidget);
@@ -68,7 +177,11 @@ void main() {
       expect(find.text('108'), findsOneWidget);
 
       final joinVolunteerBtn = find.text('Join as a Volunteer');
-      await tester.scrollUntilVisible(joinVolunteerBtn, -200);
+      await tester.scrollUntilVisible(
+        joinVolunteerBtn,
+        -200,
+        scrollable: infoScroll,
+      );
       await tester.pumpAndSettle();
       await tester.tap(joinVolunteerBtn);
       await tester.pumpAndSettle();
@@ -94,16 +207,17 @@ void main() {
       expect(find.text('Dispatch Feed'), findsOneWidget);
       final dispatchScroll = find
           .descendant(
-            of: find.byType(DispatchScreen),
-            matching: find.byType(ListView),
+            of: find.descendant(
+              of: find.byType(DispatchScreen),
+              matching: find.byType(ListView),
+            ).first,
+            matching: find.byType(Scrollable),
           )
           .first;
       await tester.scrollUntilVisible(
         find.text('A- Blood Needed — 1 Unit'),
         200,
-        scrollable: find
-            .descendant(of: dispatchScroll, matching: find.byType(Scrollable))
-            .first,
+        scrollable: dispatchScroll,
       );
       await tester.pumpAndSettle();
       expect(find.text('A- Blood Needed — 1 Unit'), findsOneWidget);
@@ -117,14 +231,14 @@ void main() {
       await tester.tap(find.text('Volunteer Drives (6)'));
       await tester.pumpAndSettle();
       expect(find.text('Volunteer Opportunities'), findsOneWidget);
-      final discoverList = find
-          .descendant(
-            of: find.byType(DiscoverScreen),
-            matching: find.byType(ListView),
-          )
-          .first;
       final discoverScroll = find
-          .descendant(of: discoverList, matching: find.byType(Scrollable))
+          .descendant(
+            of: find.descendant(
+              of: find.byType(DiscoverScreen),
+              matching: find.byType(ListView),
+            ).first,
+            matching: find.byType(Scrollable),
+          )
           .first;
       await tester.scrollUntilVisible(
         find.text('Join Drive').first,
@@ -155,14 +269,14 @@ void main() {
       await tester.tap(find.text('Radio'));
       await tester.pumpAndSettle();
       expect(find.text('Walkie-Talkie'), findsOneWidget);
-      final radioList = find
-          .descendant(
-            of: find.byType(WalkieTalkieScreen),
-            matching: find.byType(ListView),
-          )
-          .first;
       final radioScroll = find
-          .descendant(of: radioList, matching: find.byType(Scrollable))
+          .descendant(
+            of: find.descendant(
+              of: find.byType(WalkieTalkieScreen),
+              matching: find.byType(ListView),
+            ).first,
+            matching: find.byType(Scrollable),
+          )
           .first;
       await tester.scrollUntilVisible(
         find.text('HOLD TO TALK'),

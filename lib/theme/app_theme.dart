@@ -26,6 +26,12 @@ abstract final class AppColors {
   static const Color greenSoft = Color(0xFFEAF5EC);
   static const Color greenBorder = Color(0xFFBBDDC0);
 
+  // Official IMD / KSDMA Yellow Alert ("Be Updated" — 64.5–115.5 mm / 24h)
+  static const Color yellow = Color(0xFFF9A825);
+  static const Color yellowDark = Color(0xFF8A5A00);
+  static const Color yellowSoft = Color(0xFFFFF8E1);
+  static const Color yellowBorder = Color(0xFFF4DC8E);
+
   static const Color background = Color(0xFFF5F7FA);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceMuted = Color(0xFFF0F3F7);

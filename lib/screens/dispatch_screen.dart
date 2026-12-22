@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../data/weather_mock_data.dart';
 import '../models/help_ticket.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
+import '../widgets/district_alert_widgets.dart';
 import '../widgets/status_pill.dart';
 import '../widgets/ticket_card.dart';
 
@@ -28,6 +30,8 @@ class DispatchScreen extends StatefulWidget {
     required this.tickets,
     required this.onDuty,
     required this.squadName,
+    required this.selectedDistrict,
+    required this.onOpenWeatherAlerts,
     required this.showMalayalam,
     required this.onToggleDuty,
     required this.onClaimTicket,
@@ -38,6 +42,8 @@ class DispatchScreen extends StatefulWidget {
   final List<HelpTicket> tickets;
   final bool onDuty;
   final String squadName;
+  final String selectedDistrict;
+  final VoidCallback onOpenWeatherAlerts;
   final bool showMalayalam;
   final VoidCallback onToggleDuty;
   final ValueChanged<HelpTicket> onClaimTicket;
@@ -76,6 +82,7 @@ class _DispatchScreenState extends State<DispatchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final filtered = _filteredTickets;
+    final weather = WeatherMockData.forDistrict(widget.selectedDistrict);
     final openCount =
         widget.tickets.where((t) => t.status == TicketStatus.pending).length;
     final activeCount = widget.tickets
@@ -88,8 +95,15 @@ class _DispatchScreenState extends State<DispatchScreen> {
         .length;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
+        // One-tap IMD/KSDMA weather & alert hub link for volunteers
+        CompactAlertBannerPill(
+          weather: weather,
+          onTap: widget.onOpenWeatherAlerts,
+        ),
+        const SizedBox(height: 12),
+
         // Volunteer On-Duty Header Card
         AppCard(
           borderColor: widget.onDuty ? AppColors.greenBorder : AppColors.border,

@@ -14,9 +14,10 @@ A neutral, Kerala-focused civic aid, disaster management, and volunteer coordina
 ## Modes & Navigation
 Toggle between **Public Mode** and **Volunteer Mode** from the AppBar pill (`Volunteer Portal` / `Public Mode`).
 
-### Public Mode (Default — 2 bottom tabs)
-1. **Get Help** — 3 no-login action cards (*Request Blood*, *Request Food*, *Disaster Rescue SOS*), **Today's Free Meal Points** (Youth Brigade's Pothichoru schedule), and live read-only request status tracker.
-2. **Emergency Info** — Offline-ready Kerala helplines (`112`, `108`, `1077`, `101`, `100`, `1056`), nearby relief camps/hospitals, and **Join as a Volunteer** registration CTA.
+### Public Mode (Default — 3 bottom tabs)
+1. **Get Help** — Live IST date/time + 14-district selector strip, compact IMD alert weather pill, 3 no-login action cards (*Request Blood*, *Request Food*, *Disaster Rescue SOS*), **Today's Free Meal Points** (Youth Brigade's Pothichoru schedule), and live read-only request status tracker.
+2. **Alerts & News** — Official IMD/KSDMA color-coded hero district alert banner (`Red` / `Orange` / `Yellow` / `Green`), 5-day forecast strip, 2×2 hazard risk grid (*Flood*, *Landslide*, *Sea / Fisherman*, *Lightning & Wind*) with guidance sheets, interactive **What To Do Next** checklist + toll-free call strip (`112`, `1070`, `1077`, `108`), and official alert bulletins feed.
+3. **Emergency Info** — Offline-ready Kerala helplines (`112`, `108`, `1077`, `101`, `100`, `1056`), nearby relief camps/hospitals, and **Join as a Volunteer** registration CTA.
 
 ### Volunteer Mode (5 bottom tabs)
 1. **Dispatch** — Live ticket feed with filters (`All`, `Blood`, `Food`, `SOS`, `Urgent`), `On Duty` toggle, and `Claim → En Route → Completed` workflow.
