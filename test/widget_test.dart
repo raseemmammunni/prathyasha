@@ -268,7 +268,13 @@ void main() {
       // --- Volunteer Mode (5 bottom tabs) ---
       expect(find.text('Public Mode'), findsOneWidget);
       expect(find.text('Dispatch'), findsOneWidget);
-      expect(find.text('Dispatch Feed'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(DispatchScreen),
+          matching: find.byType(LiveHomeHeroCard),
+        ),
+        findsOneWidget,
+      );
       final dispatchScroll = find
           .descendant(
             of: find.descendant(
@@ -278,6 +284,13 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
+      await tester.scrollUntilVisible(
+        find.text('Dispatch Feed'),
+        150,
+        scrollable: dispatchScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dispatch Feed'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('A- Blood Needed — 1 Unit'),
         200,

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../data/weather_mock_data.dart';
 import '../models/help_ticket.dart';
+import '../services/location_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
 import '../widgets/district_alert_widgets.dart';
+import '../widgets/live_home_hero_card.dart';
 import '../widgets/status_pill.dart';
 import '../widgets/ticket_card.dart';
 
@@ -30,7 +32,8 @@ class DispatchScreen extends StatefulWidget {
     required this.tickets,
     required this.onDuty,
     required this.squadName,
-    required this.selectedDistrict,
+    required this.detectedLocation,
+    required this.onSelectDistrict,
     required this.onOpenWeatherAlerts,
     required this.showMalayalam,
     required this.onToggleDuty,
@@ -42,7 +45,8 @@ class DispatchScreen extends StatefulWidget {
   final List<HelpTicket> tickets;
   final bool onDuty;
   final String squadName;
-  final String selectedDistrict;
+  final DetectedLocation detectedLocation;
+  final ValueChanged<String> onSelectDistrict;
   final VoidCallback onOpenWeatherAlerts;
   final bool showMalayalam;
   final VoidCallback onToggleDuty;
@@ -56,6 +60,16 @@ class DispatchScreen extends StatefulWidget {
 
 class _DispatchScreenState extends State<DispatchScreen> {
   _DispatchFilter _selectedFilter = _DispatchFilter.all;
+
+  Future<void> _pickDistrict() async {
+    final chosen = await showDistrictPickerSheet(
+      context,
+      selectedDistrict: widget.detectedLocation.district,
+    );
+    if (chosen != null && chosen != widget.detectedLocation.district) {
+      widget.onSelectDistrict(chosen);
+    }
+  }
 
   List<HelpTicket> get _filteredTickets {
     return widget.tickets.where((t) {
@@ -82,7 +96,8 @@ class _DispatchScreenState extends State<DispatchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final filtered = _filteredTickets;
-    final weather = WeatherMockData.forDistrict(widget.selectedDistrict);
+    final weather =
+        WeatherMockData.forDistrict(widget.detectedLocation.district);
     final openCount =
         widget.tickets.where((t) => t.status == TicketStatus.pending).length;
     final activeCount = widget.tickets
@@ -97,12 +112,14 @@ class _DispatchScreenState extends State<DispatchScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
-        // One-tap IMD/KSDMA weather & alert hub link for volunteers
-        CompactAlertBannerPill(
+        // Same unified live date/time/location/weather Hero Card as Public Mode
+        LiveHomeHeroCard(
           weather: weather,
-          onTap: widget.onOpenWeatherAlerts,
+          detectedLocation: widget.detectedLocation,
+          onTapLocation: _pickDistrict,
+          onOpenAlerts: widget.onOpenWeatherAlerts,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
 
         // Volunteer On-Duty Header Card
         AppCard(
