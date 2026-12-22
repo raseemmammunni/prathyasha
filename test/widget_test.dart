@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prathyasha/data/mock_data.dart';
 import 'package:prathyasha/data/weather_mock_data.dart';
 import 'package:prathyasha/main.dart';
 import 'package:prathyasha/screens/alerts_weather_screen.dart';
@@ -8,6 +9,7 @@ import 'package:prathyasha/screens/dispatch_screen.dart';
 import 'package:prathyasha/screens/emergency_info_screen.dart';
 import 'package:prathyasha/screens/public_help_screen.dart';
 import 'package:prathyasha/screens/walkie_talkie_screen.dart';
+import 'package:prathyasha/services/id_card_pdf_service.dart';
 import 'package:prathyasha/services/location_service.dart';
 import 'package:prathyasha/services/weather_service.dart';
 import 'package:prathyasha/widgets/live_home_hero_card.dart';
@@ -373,14 +375,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('HOLD TO TALK'), findsOneWidget);
 
-      // My Squad tab + Digital Volunteer ID Card (QR)
+      // My Squad tab + printable CR80 Digital Volunteer ID Card (Front/Back/QR/Photo)
       await tester.tap(find.text('My Squad'));
       await tester.pumpAndSettle();
       expect(find.text('Anandu Krishnan'), findsOneWidget);
       await tester.tap(find.text('Digital ID Card'));
       await tester.pumpAndSettle();
       expect(find.text('Digital Volunteer Pass'), findsOneWidget);
-      expect(find.text('ID: PRY-KL-5190'), findsOneWidget);
+      expect(find.text('PRY-KL-5190'), findsOneWidget);
+      expect(find.text('Add Photo'), findsOneWidget);
+      expect(find.text('Print / Save PDF'), findsOneWidget);
+
+      await tester.tap(find.text('Back Side'));
+      await tester.pumpAndSettle();
+      expect(find.text('EMERGENCY VERIFICATION & TERMS'), findsOneWidget);
+      expect(find.text('AUTHORIZED SIGNATORY'), findsOneWidget);
+
       await tester.tap(find.text('Close Pass'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Squad Roster (6)'));
@@ -388,4 +398,13 @@ void main() {
       expect(find.text('Arjun Nair'), findsOneWidget);
     },
   );
+
+  test('IdCardPdfService builds valid printable CR80 PDF bytes', () async {
+    final bytes = await IdCardPdfService.buildPrintablePdf(
+      MockData.currentVolunteer,
+    );
+    expect(bytes.length, greaterThan(1000));
+    final header = String.fromCharCodes(bytes.take(5));
+    expect(header, '%PDF-');
+  });
 }

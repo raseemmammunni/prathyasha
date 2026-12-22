@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/mock_data.dart';
 import '../models/help_ticket.dart';
@@ -39,6 +42,7 @@ class _VolunteerRegistrationSheetState
   late String _selectedBloodGroup;
   late bool _availableToDonate;
   late Set<String> _selectedSkills;
+  Uint8List? _photoBytes;
 
   @override
   void initState() {
@@ -56,6 +60,7 @@ class _VolunteerRegistrationSheetState
         ? existing.bloodGroup
         : 'O+';
     _availableToDonate = existing?.availableToDonate ?? true;
+    _photoBytes = existing?.photoBytes;
     _selectedSkills = existing != null
         ? existing.skills
             .where((s) => MockData.registrationSkillOptions.contains(s))
@@ -63,6 +68,31 @@ class _VolunteerRegistrationSheetState
         : {'First Aid', 'Bike'};
     if (_selectedSkills.isEmpty) {
       _selectedSkills = {'First Aid'};
+    }
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 640,
+        maxHeight: 800,
+        imageQuality: 88,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() => _photoBytes = bytes);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Photo picker unavailable on this device.'),
+            backgroundColor: AppColors.navy,
+          ),
+        );
     }
   }
 
@@ -112,6 +142,8 @@ class _VolunteerRegistrationSheetState
       onDuty: true,
       bloodGroup: _selectedBloodGroup,
       availableToDonate: _availableToDonate,
+      validThru: existing?.validThru ?? 'DEC 2027',
+      photoBytes: _photoBytes,
     );
 
     Navigator.of(context).pop(profile);
@@ -207,6 +239,83 @@ class _VolunteerRegistrationSheetState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Optional ID Card Photo Upload Row
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius:
+                              BorderRadius.circular(AppRadii.control),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 50,
+                              height: 60,
+                              decoration: BoxDecoration(
+                                color: AppColors.navySoft,
+                                borderRadius: BorderRadius.circular(8),
+                                border:
+                                    Border.all(color: AppColors.navyBorder),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              alignment: Alignment.center,
+                              child: _photoBytes != null &&
+                                      _photoBytes!.isNotEmpty
+                                  ? Image.memory(
+                                      _photoBytes!,
+                                      fit: BoxFit.cover,
+                                      width: 50,
+                                      height: 60,
+                                    )
+                                  : const Icon(
+                                      Icons.person_rounded,
+                                      color: AppColors.navy,
+                                      size: 28,
+                                    ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'ID Card Photo (Optional)',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Used on your printable CR80 Volunteer Pass',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              onPressed: _pickPhoto,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.add_a_photo_outlined,
+                                size: 16,
+                              ),
+                              label: Text(
+                                _photoBytes == null ? 'Upload' : 'Change',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       TextFormField(
                         controller: _nameController,
                         textInputAction: TextInputAction.next,

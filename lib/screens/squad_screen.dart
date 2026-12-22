@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../models/help_ticket.dart';
@@ -21,6 +23,7 @@ class SquadScreen extends StatefulWidget {
     required this.onCompleteTicket,
     this.onMarkEnRoute,
     this.onEditRegistration,
+    this.onPhotoUpdated,
   });
 
   final VolunteerProfile profile;
@@ -31,6 +34,7 @@ class SquadScreen extends StatefulWidget {
   final ValueChanged<HelpTicket> onCompleteTicket;
   final ValueChanged<HelpTicket>? onMarkEnRoute;
   final VoidCallback? onEditRegistration;
+  final ValueChanged<Uint8List>? onPhotoUpdated;
 
   @override
   State<SquadScreen> createState() => _SquadScreenState();
@@ -63,14 +67,23 @@ class _SquadScreenState extends State<SquadScreen> {
                       color: AppColors.navy,
                       borderRadius: BorderRadius.circular(16),
                     ),
+                    clipBehavior: Clip.antiAlias,
                     alignment: Alignment.center,
-                    child: Text(
-                      profile.initials,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    child: profile.photoBytes != null &&
+                            profile.photoBytes!.isNotEmpty
+                        ? Image.memory(
+                            profile.photoBytes!,
+                            fit: BoxFit.cover,
+                            width: 56,
+                            height: 56,
+                          )
+                        : Text(
+                            profile.initials,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -186,6 +199,7 @@ class _SquadScreenState extends State<SquadScreen> {
                       onPressed: () => showVolunteerIdCardSheet(
                         context,
                         profile: profile,
+                        onPhotoUpdated: widget.onPhotoUpdated,
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.navy,

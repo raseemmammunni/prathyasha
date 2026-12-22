@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 class VolunteerProfile {
   const VolunteerProfile({
     required this.name,
@@ -14,6 +16,8 @@ class VolunteerProfile {
     this.phone = '+91 98470 40821',
     this.bloodGroup = 'O+',
     this.availableToDonate = true,
+    this.validThru = 'DEC 2027',
+    this.photoBytes,
   });
 
   final String name;
@@ -30,6 +34,8 @@ class VolunteerProfile {
   final String phone;
   final String bloodGroup;
   final bool availableToDonate;
+  final String validThru;
+  final Uint8List? photoBytes;
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -53,6 +59,9 @@ class VolunteerProfile {
     String? phone,
     String? bloodGroup,
     bool? availableToDonate,
+    String? validThru,
+    Uint8List? photoBytes,
+    bool clearPhoto = false,
   }) {
     return VolunteerProfile(
       name: name ?? this.name,
@@ -69,6 +78,8 @@ class VolunteerProfile {
       phone: phone ?? this.phone,
       bloodGroup: bloodGroup ?? this.bloodGroup,
       availableToDonate: availableToDonate ?? this.availableToDonate,
+      validThru: validThru ?? this.validThru,
+      photoBytes: clearPhoto ? null : (photoBytes ?? this.photoBytes),
     );
   }
 }

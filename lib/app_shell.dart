@@ -550,6 +550,13 @@ class _AppShellState extends State<AppShell> {
         onMarkEnRoute: _markEnRoute,
         onCompleteTicket: _completeTicket,
         onEditRegistration: () => _openRegistration(editingExisting: true),
+        onPhotoUpdated: (bytes) {
+          setState(() => _profile = _profile.copyWith(photoBytes: bytes));
+          _showMessage(
+            'ID Card photo updated!',
+            backgroundColor: AppColors.green,
+          );
+        },
       ),
     ];
 

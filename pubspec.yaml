@@ -43,6 +43,9 @@ dependencies:
   qr_flutter: ^4.1.0
   flutter_map: ^8.2.0
   latlong2: ^0.9.1
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
