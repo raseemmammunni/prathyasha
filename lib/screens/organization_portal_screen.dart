@@ -21,6 +21,7 @@ class OrganizationPortalScreen extends StatefulWidget {
     required this.onRejectVolunteer,
     required this.onBulkAddVolunteers,
     required this.onIssueCertificate,
+    this.openCreateOrgOnLaunch = false,
   });
 
   final List<OrganizationProfile> organizations;
@@ -32,6 +33,7 @@ class OrganizationPortalScreen extends StatefulWidget {
   final ValueChanged<OrgVolunteerRecord> onRejectVolunteer;
   final ValueChanged<List<OrgVolunteerRecord>> onBulkAddVolunteers;
   final ValueChanged<AppreciationCertificate> onIssueCertificate;
+  final bool openCreateOrgOnLaunch;
 
   @override
   State<OrganizationPortalScreen> createState() =>
@@ -45,6 +47,16 @@ class _OrganizationPortalScreenState extends State<OrganizationPortalScreen> {
   final TextEditingController _bulkController = TextEditingController();
   bool _preVerifyBulk = true;
   String? _bulkError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openCreateOrgOnLaunch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openCreateOrgSheet();
+      });
+    }
+  }
 
   @override
   void dispose() {

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 
 import '../data/weather_mock_data.dart';
 
@@ -22,15 +24,19 @@ class DetectedLocation {
     this.isAutoDetected = false,
     this.latitude,
     this.longitude,
+    this.exactAddress,
+    this.accuracyMeters,
   });
 
   const DetectedLocation.detecting({
     this.district = WeatherMockData.defaultDistrict,
   }) : status = LocationDetectionStatus.detecting,
-       displayLabel = 'Detecting location…',
+       displayLabel = 'Detecting exact location…',
        isAutoDetected = false,
        latitude = null,
-       longitude = null;
+       longitude = null,
+       exactAddress = null,
+       accuracyMeters = null;
 
   const DetectedLocation.unavailable({
     this.district = WeatherMockData.defaultDistrict,
@@ -38,7 +44,9 @@ class DetectedLocation {
        displayLabel = 'Location unavailable — Tap to select',
        isAutoDetected = false,
        latitude = null,
-       longitude = null;
+       longitude = null,
+       exactAddress = null,
+       accuracyMeters = null;
 
   factory DetectedLocation.manual(String district) => DetectedLocation(
     status: LocationDetectionStatus.manual,
@@ -53,6 +61,17 @@ class DetectedLocation {
   final bool isAutoDetected;
   final double? latitude;
   final double? longitude;
+  final String? exactAddress;
+  final double? accuracyMeters;
+
+  String? get formattedCoords {
+    final lat = latitude;
+    final lng = longitude;
+    if (lat == null || lng == null) return null;
+    final ns = lat >= 0 ? 'N' : 'S';
+    final ew = lng >= 0 ? 'E' : 'W';
+    return '${lat.abs().toStringAsFixed(4)}° $ns, ${lng.abs().toStringAsFixed(4)}° $ew';
+  }
 }
 
 /// Coordinates (lat, lng) for all 14 Kerala district headquarters used for
@@ -77,8 +96,9 @@ const Map<String, ({double lat, double lng})> kKeralaDistrictCoords = {
 class LocationService {
   const LocationService();
 
-  /// Attempts to read device GPS coordinates and resolve a clean Kerala label
-  /// and closest matching district. Always fails gracefully without throwing.
+  /// Attempts to read high-accuracy device GPS coordinates and resolve the exact
+  /// street/area/locality address (on both Web and mobile) plus the closest
+  /// matching Kerala district. Always fails gracefully without throwing.
   Future<DetectedLocation> detectCurrentLocation({
     String fallbackDistrict = WeatherMockData.defaultDistrict,
   }) async {
@@ -97,57 +117,74 @@ class LocationService {
         return DetectedLocation.unavailable(district: fallbackDistrict);
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 6),
-        ),
-      );
+      Position? position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+      } catch (_) {
+        // If high-accuracy GPS times out indoors, fall back to last known fix.
+        try {
+          position = await Geolocator.getLastKnownPosition();
+        } catch (_) {
+          position = null;
+        }
+      }
 
-      final nearestDistrict = matchNearestDistrict(
-        position.latitude,
-        position.longitude,
-      );
+      if (position == null) {
+        return DetectedLocation.unavailable(district: fallbackDistrict);
+      }
+
+      final lat = position.latitude;
+      final lng = position.longitude;
+      final nearestDistrict = matchNearestDistrict(lat, lng);
 
       String displayLabel = '$nearestDistrict, Kerala';
+      String? exactAddress;
       String resolvedDistrict = nearestDistrict;
 
+      // 1. On mobile/desktop native, try platform reverse geocoding first.
       if (!kIsWeb) {
         try {
           final placemarks = await Geocoding()
-              .placemarkFromCoordinates(position.latitude, position.longitude)
+              .placemarkFromCoordinates(lat, lng)
               .timeout(const Duration(seconds: 5));
           if (placemarks.isNotEmpty) {
             final p = placemarks.first;
-            final locality = _firstNonEmpty([
-              p.locality,
+            final parts = _dedupeParts([
+              p.street,
               p.subLocality,
+              p.locality,
               p.subAdministrativeArea,
+              p.postalCode,
             ]);
-            final admin = _firstNonEmpty([
-              p.subAdministrativeArea,
-              p.administrativeArea,
-            ]);
-
             final textMatch = matchDistrictByText(
               '${p.subAdministrativeArea ?? ''} ${p.locality ?? ''} ${p.subLocality ?? ''}',
             );
             if (textMatch != null) {
               resolvedDistrict = textMatch;
             }
-
-            if (locality != null &&
-                admin != null &&
-                locality.toLowerCase() != admin.toLowerCase()) {
-              displayLabel = '$locality, $admin';
-            } else if (locality != null) {
-              displayLabel = '$locality, Kerala';
-            } else {
-              displayLabel = '$resolvedDistrict, Kerala';
+            if (parts.isNotEmpty) {
+              exactAddress = parts.join(', ');
+              displayLabel = exactAddress;
             }
           }
         } catch (_) {
-          // Reverse geocoding unavailable; keep nearest district fallback.
+          // Fall through to Nominatim reverse geocoding below.
+        }
+      }
+
+      // 2. On Web (Chrome) or if native geocoding returned nothing, use
+      //    OpenStreetMap Nominatim for exact street/area/postcode resolution.
+      if (exactAddress == null) {
+        final nominatim = await _reverseGeocodeNominatim(lat, lng);
+        if (nominatim != null) {
+          resolvedDistrict = nominatim.district ?? resolvedDistrict;
+          exactAddress = nominatim.exactAddress;
+          displayLabel = nominatim.displayLabel;
         }
       }
 
@@ -156,12 +193,98 @@ class LocationService {
         district: resolvedDistrict,
         displayLabel: displayLabel,
         isAutoDetected: true,
-        latitude: position.latitude,
-        longitude: position.longitude,
+        latitude: lat,
+        longitude: lng,
+        exactAddress: exactAddress,
+        accuracyMeters: position.accuracy > 0 ? position.accuracy : null,
       );
     } catch (_) {
       return DetectedLocation.unavailable(district: fallbackDistrict);
     }
+  }
+
+  Future<({String displayLabel, String exactAddress, String? district})?>
+  _reverseGeocodeNominatim(double lat, double lng) async {
+    try {
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/reverse'
+        '?format=jsonv2&lat=$lat&lon=$lng&zoom=18&addressdetails=1',
+      );
+      final resp = await http
+          .get(
+            uri,
+            headers: const {
+              'Accept': 'application/json',
+              'Accept-Language': 'en',
+            },
+          )
+          .timeout(const Duration(seconds: 6));
+      if (resp.statusCode != 200) return null;
+
+      final data = jsonDecode(resp.body) as Map<String, dynamic>;
+      final address = data['address'] as Map<String, dynamic>?;
+      final rawDisplay = data['display_name'] as String?;
+
+      if (address == null) {
+        if (rawDisplay != null && rawDisplay.trim().isNotEmpty) {
+          final cleaned = rawDisplay.trim();
+          return (
+            displayLabel: cleaned,
+            exactAddress: cleaned,
+            district: matchDistrictByText(cleaned),
+          );
+        }
+        return null;
+      }
+
+      final parts = _dedupeParts([
+        address['road'] as String?,
+        address['neighbourhood'] as String?,
+        address['suburb'] as String?,
+        address['village'] as String?,
+        address['town'] as String?,
+        address['city'] as String?,
+        address['state_district'] as String?,
+        address['postcode'] as String?,
+      ]);
+
+      final matchText = [
+        address['state_district'] as String? ?? '',
+        address['county'] as String? ?? '',
+        address['city'] as String? ?? '',
+        address['town'] as String? ?? '',
+        address['village'] as String? ?? '',
+        address['suburb'] as String? ?? '',
+      ].join(' ');
+
+      final exact = parts.isNotEmpty
+          ? parts.join(', ')
+          : (rawDisplay?.trim() ?? '');
+      if (exact.isEmpty) return null;
+
+      return (
+        displayLabel: exact,
+        exactAddress: exact,
+        district: matchDistrictByText(matchText),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static List<String> _dedupeParts(List<String?> raw) {
+    final result = <String>[];
+    final seen = <String>{};
+    for (final item in raw) {
+      if (item == null) continue;
+      final trimmed = item.trim();
+      if (trimmed.isEmpty) continue;
+      final key = trimmed.toLowerCase();
+      if (seen.add(key)) {
+        result.add(trimmed);
+      }
+    }
+    return result;
   }
 
   static String? matchDistrictByText(String raw) {
@@ -220,11 +343,4 @@ class LocationService {
   }
 
   static double _toRad(double deg) => deg * math.pi / 180.0;
-
-  static String? _firstNonEmpty(List<String?> values) {
-    for (final v in values) {
-      if (v != null && v.trim().isNotEmpty) return v.trim();
-    }
-    return null;
-  }
 }

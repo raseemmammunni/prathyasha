@@ -44,6 +44,7 @@ class DispatchScreen extends StatefulWidget {
     this.liveWeather,
     this.onOpenMap,
     this.onOpenCommunityHub,
+    this.onRefreshLocation,
   });
 
   final List<HelpTicket> tickets;
@@ -60,6 +61,7 @@ class DispatchScreen extends StatefulWidget {
   final DistrictWeather? liveWeather;
   final VoidCallback? onOpenMap;
   final VoidCallback? onOpenCommunityHub;
+  final VoidCallback? onRefreshLocation;
 
   @override
   State<DispatchScreen> createState() => _DispatchScreenState();
@@ -124,6 +126,7 @@ class _DispatchScreenState extends State<DispatchScreen> {
           weather: weather,
           detectedLocation: widget.detectedLocation,
           onTapLocation: _pickDistrict,
+          onRefreshLocation: widget.onRefreshLocation,
           onOpenAlerts: widget.onOpenWeatherAlerts,
         ),
         const SizedBox(height: 12),

@@ -29,6 +29,7 @@ class PublicHelpScreen extends StatelessWidget {
     required this.onRequestFood,
     required this.onRequestDisaster,
     this.liveWeather,
+    this.onRefreshLocation,
   });
 
   final List<HelpTicket> submittedTickets;
@@ -40,6 +41,7 @@ class PublicHelpScreen extends StatelessWidget {
   final VoidCallback onRequestFood;
   final VoidCallback onRequestDisaster;
   final DistrictWeather? liveWeather;
+  final VoidCallback? onRefreshLocation;
 
   Future<void> _pickDistrict(BuildContext context) async {
     final chosen = await showDistrictPickerSheet(
@@ -67,6 +69,7 @@ class PublicHelpScreen extends StatelessWidget {
           weather: weather,
           detectedLocation: detectedLocation,
           onTapLocation: () => _pickDistrict(context),
+          onRefreshLocation: onRefreshLocation,
           onOpenAlerts: onOpenAlertsTab,
         ),
         const SizedBox(height: 18),

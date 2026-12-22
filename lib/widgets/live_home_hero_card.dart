@@ -18,12 +18,14 @@ class LiveHomeHeroCard extends StatefulWidget {
     required this.detectedLocation,
     required this.onTapLocation,
     required this.onOpenAlerts,
+    this.onRefreshLocation,
   });
 
   final DistrictWeather weather;
   final DetectedLocation detectedLocation;
   final VoidCallback onTapLocation;
   final VoidCallback onOpenAlerts;
+  final VoidCallback? onRefreshLocation;
 
   @override
   State<LiveHomeHeroCard> createState() => _LiveHomeHeroCardState();
@@ -130,67 +132,100 @@ class _LiveHomeHeroCardState extends State<LiveHomeHeroCard> {
                 Row(
                   children: [
                     Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: InkWell(
-                          onTap: widget.onTapLocation,
-                          borderRadius: BorderRadius.circular(AppRadii.pill),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: glassBg,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: InkWell(
+                              onTap: widget.onTapLocation,
                               borderRadius:
                                   BorderRadius.circular(AppRadii.pill),
-                              border: Border.all(color: glassBorder),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (isDetecting)
-                                  SizedBox(
-                                    width: 12,
-                                    height: 12,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor:
-                                          AlwaysStoppedAnimation<Color>(fg),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: glassBg,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.pill),
+                                  border: Border.all(color: glassBorder),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (isDetecting)
+                                      SizedBox(
+                                        width: 12,
+                                        height: 12,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(fg),
+                                        ),
+                                      )
+                                    else
+                                      Icon(
+                                        isUnavailable
+                                            ? Icons.location_off_outlined
+                                            : Icons.my_location_rounded,
+                                        size: 14,
+                                        color: fg,
+                                      ),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        widget.detectedLocation.displayLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: fg,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.1,
+                                            ),
+                                      ),
                                     ),
-                                  )
-                                else
-                                  Icon(
-                                    isUnavailable
-                                        ? Icons.location_off_outlined
-                                        : Icons.location_on_rounded,
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 15,
+                                      color: fg,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (widget.onRefreshLocation != null) ...[
+                            const SizedBox(width: 6),
+                            Tooltip(
+                              message: 'Detect exact GPS location',
+                              child: InkWell(
+                                onTap: isDetecting
+                                    ? null
+                                    : widget.onRefreshLocation,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.pill),
+                                child: Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    color: glassBg,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: glassBorder),
+                                  ),
+                                  child: Icon(
+                                    Icons.gps_fixed_rounded,
                                     size: 14,
                                     color: fg,
                                   ),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    widget.detectedLocation.displayLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: fg,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.1,
-                                    ),
-                                  ),
                                 ),
-                                const SizedBox(width: 2),
-                                Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 15,
-                                  color: fg,
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ),
+                          ],
+                        ],
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -273,6 +308,22 @@ class _LiveHomeHeroCardState extends State<LiveHomeHeroCard> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                          if (widget.detectedLocation.formattedCoords !=
+                              null) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              '${widget.detectedLocation.formattedCoords}'
+                              '${widget.detectedLocation.accuracyMeters != null ? ' · ±${widget.detectedLocation.accuracyMeters!.round()}m' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: mutedFg,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

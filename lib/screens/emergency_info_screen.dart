@@ -22,6 +22,7 @@ class EmergencyInfoScreen extends StatelessWidget {
     this.onOpenMap,
     this.onOpenCommunityHub,
     this.onOpenOrgPortal,
+    this.onRegisterOrganization,
   });
 
   final bool showMalayalam;
@@ -30,6 +31,7 @@ class EmergencyInfoScreen extends StatelessWidget {
   final VoidCallback? onOpenMap;
   final VoidCallback? onOpenCommunityHub;
   final VoidCallback? onOpenOrgPortal;
+  final VoidCallback? onRegisterOrganization;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +141,21 @@ class EmergencyInfoScreen extends StatelessWidget {
             label: const Text('Join as a Volunteer'),
           ),
         ),
+        if (onRegisterOrganization != null) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onRegisterOrganization,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.navy,
+                minimumSize: const Size.fromHeight(48),
+              ),
+              icon: const Icon(Icons.add_business_rounded, size: 19),
+              label: const Text('Register as Organization'),
+            ),
+          ),
+        ],
         if (onOpenOrgPortal != null) ...[
           const SizedBox(height: 8),
           SizedBox(
@@ -148,8 +165,8 @@ class EmergencyInfoScreen extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(44),
               ),
-              icon: const Icon(Icons.apartment_rounded, size: 18),
-              label: const Text('Organization Portal (Create / Manage)'),
+              icon: const Icon(Icons.dashboard_outlined, size: 18),
+              label: const Text('Open Organization Dashboard'),
             ),
           ),
         ],

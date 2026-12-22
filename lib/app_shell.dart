@@ -108,6 +108,26 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  Future<void> _refreshExactLocation() async {
+    setState(() {
+      _detectedLocation = DetectedLocation.detecting(
+        district: _selectedDistrict,
+      );
+    });
+    final result = await _locationService.detectCurrentLocation(
+      fallbackDistrict: _selectedDistrict,
+    );
+    if (!mounted) return;
+    final districtChanged = result.district != _selectedDistrict;
+    setState(() {
+      _detectedLocation = result;
+      _selectedDistrict = result.district;
+    });
+    if (districtChanged) {
+      _fetchWeatherFor(result.district);
+    }
+  }
+
   Future<void> _fetchWeatherFor(
     String district, {
     bool forceRefresh = false,
@@ -292,7 +312,7 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Future<void> _openOrgPortalRoute() {
+  Future<void> _openOrgPortalRoute({bool openCreateOrgOnLaunch = false}) {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StatefulBuilder(
@@ -300,6 +320,7 @@ class _AppShellState extends State<AppShell> {
             organizations: _organizations,
             volunteers: _orgVolunteers,
             certificates: _certificates,
+            openCreateOrgOnLaunch: openCreateOrgOnLaunch,
             onCreateOrganization: (org) {
               setState(() => _organizations = [..._organizations, org]);
               setModalState(() {});
@@ -591,6 +612,7 @@ class _AppShellState extends State<AppShell> {
         detectedLocation: _detectedLocation,
         liveWeather: _liveWeather,
         onSelectDistrict: _selectDistrict,
+        onRefreshLocation: _refreshExactLocation,
         onOpenAlertsTab: () => setState(() => _publicIndex = 1),
         showMalayalam: _showMalayalam,
         onRequestBlood: _openBloodModal,
@@ -613,6 +635,8 @@ class _AppShellState extends State<AppShell> {
         showMalayalam: _showMalayalam,
         detectedLocation: _detectedLocation,
         onJoinAsVolunteer: () => _openRegistration(editingExisting: false),
+        onRegisterOrganization: () =>
+            _openOrgPortalRoute(openCreateOrgOnLaunch: true),
         onOpenMap: _openMapRoute,
         onOpenCommunityHub: _openCommunityHubRoute,
         onOpenOrgPortal: _openOrgPortalRoute,
@@ -627,6 +651,7 @@ class _AppShellState extends State<AppShell> {
         detectedLocation: _detectedLocation,
         liveWeather: _liveWeather,
         onSelectDistrict: _selectDistrict,
+        onRefreshLocation: _refreshExactLocation,
         onOpenWeatherAlerts: _openAlertsRoute,
         onOpenMap: _openMapRoute,
         onOpenCommunityHub: _openCommunityHubRoute,

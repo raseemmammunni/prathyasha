@@ -467,4 +467,69 @@ void main() {
     final header = String.fromCharCodes(bytes.take(5));
     expect(header, '%PDF-');
   });
+
+  testWidgets(
+    'Exact GPS location & Register as Organization opens Dashboard',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        PrathyashaApp(
+          locationService: const _FakeLocationService(
+            DetectedLocation(
+              status: LocationDetectionStatus.detected,
+              district: 'Kozhikode',
+              displayLabel: 'Thondayad Bypass Rd, Kottooli, Kozhikode, 673016',
+              exactAddress: 'Thondayad Bypass Rd, Kottooli, Kozhikode, 673016',
+              isAutoDetected: true,
+              latitude: 11.2588,
+              longitude: 75.7804,
+              accuracyMeters: 14,
+            ),
+          ),
+          weatherService: _FakeWeatherService(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Exact location label + formatted coordinates + accuracy displayed
+      expect(
+        find.text('Thondayad Bypass Rd, Kottooli, Kozhikode, 673016'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('11.2588° N, 75.7804° E · ±14m'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Detect exact GPS location'), findsOneWidget);
+
+      // Navigate to Emergency Info -> Register as Organization
+      await tester.tap(find.text('Emergency Info'));
+      await tester.pumpAndSettle();
+      final regOrgBtn = find.text('Register as Organization');
+      await tester.ensureVisible(regOrgBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(regOrgBtn);
+      await tester.pumpAndSettle();
+
+      // Registration sheet auto-opens
+      expect(find.text('Create Organization Portal'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Organization Name'),
+        'Malabar Care Trust',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Authorized Authority Name'),
+        'Dr. Anoop Nair',
+      );
+      final launchBtn = find.text('Launch Organization Portal');
+      await tester.ensureVisible(launchBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(launchBtn);
+      await tester.pumpAndSettle();
+
+      // Lands directly on the newly created Organization's Dashboard
+      expect(find.text('Organization Portal'), findsOneWidget);
+      expect(find.text('Malabar Care Trust'), findsWidgets);
+      expect(find.text('Dashboard (0)'), findsOneWidget);
+    },
+  );
 }
