@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prathyasha/data/mock_data.dart';
+import 'package:prathyasha/data/organization_mock_data.dart';
 import 'package:prathyasha/data/weather_mock_data.dart';
 import 'package:prathyasha/main.dart';
 import 'package:prathyasha/screens/alerts_weather_screen.dart';
@@ -9,6 +10,7 @@ import 'package:prathyasha/screens/dispatch_screen.dart';
 import 'package:prathyasha/screens/emergency_info_screen.dart';
 import 'package:prathyasha/screens/public_help_screen.dart';
 import 'package:prathyasha/screens/walkie_talkie_screen.dart';
+import 'package:prathyasha/services/certificate_pdf_service.dart';
 import 'package:prathyasha/services/id_card_pdf_service.dart';
 import 'package:prathyasha/services/location_service.dart';
 import 'package:prathyasha/services/weather_service.dart';
@@ -236,7 +238,10 @@ void main() {
       expect(find.text('Supplies & Safe'), findsOneWidget);
 
       // Open Supplies & Safe hub and pledge +5 water cans
-      await tester.tap(find.text('Supplies & Safe'));
+      final suppliesBtn = find.text('Supplies & Safe');
+      await tester.ensureVisible(suppliesBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(suppliesBtn);
       await tester.pumpAndSettle();
       expect(find.text('Relief Supplies & Safety'), findsOneWidget);
       await tester.tap(find.text('Pledge +5').first);
@@ -285,10 +290,18 @@ void main() {
         '+91 94470 12345',
       );
       await tester.enterText(
+        find.widgetWithText(TextFormField, 'Residential Address'),
+        'Krishna Nivas, Thurakkal, Kondotty PO, Malappuram 673638',
+      );
+      await tester.enterText(
         find.widgetWithText(TextFormField, 'District / Area'),
         'Kondotty, Malappuram',
       );
-      await tester.tap(find.text('Verify & Enter Volunteer Mode'));
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Aadhaar Number (12 digits)'),
+        '482910387412',
+      );
+      await tester.tap(find.text('Submit for Authority Verification'));
       await tester.pumpAndSettle();
 
       // --- Volunteer Mode (5 bottom tabs + shared LiveHomeHeroCard) ---
@@ -375,10 +388,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('HOLD TO TALK'), findsOneWidget);
 
-      // My Squad tab + printable CR80 Digital Volunteer ID Card (Front/Back/QR/Photo)
+      // My Squad tab + printable CR80 Digital Volunteer ID Card (Front/Back/QR/Address/Aadhaar)
       await tester.tap(find.text('My Squad'));
       await tester.pumpAndSettle();
       expect(find.text('Anandu Krishnan'), findsOneWidget);
+      expect(find.text('PENDING AUTHORITY'), findsOneWidget);
+
       await tester.tap(find.text('Digital ID Card'));
       await tester.pumpAndSettle();
       expect(find.text('Digital Volunteer Pass'), findsOneWidget);
@@ -388,20 +403,65 @@ void main() {
 
       await tester.tap(find.text('Back Side'));
       await tester.pumpAndSettle();
-      expect(find.text('EMERGENCY VERIFICATION & TERMS'), findsOneWidget);
+      expect(find.text('AADHAAR NO.'), findsOneWidget);
+      expect(find.text('RESIDENTIAL ADDRESS'), findsOneWidget);
+      expect(find.text('XXXX XXXX 7412'), findsOneWidget);
       expect(find.text('AUTHORIZED SIGNATORY'), findsOneWidget);
 
       await tester.tap(find.text('Close Pass'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Squad Roster (6)'));
+
+      // Open Organization Portal -> Verify pending volunteer -> Bulk Add -> Certificates
+      await tester.tap(find.text('Organization Portal & Certificates'));
       await tester.pumpAndSettle();
-      expect(find.text('Arjun Nair'), findsOneWidget);
+      expect(find.text('Organization Portal'), findsOneWidget);
+      final pendingHeading = find.text('Pending Authority Verification');
+      await tester.ensureVisible(pendingHeading);
+      await tester.pumpAndSettle();
+      expect(pendingHeading, findsOneWidget);
+      final approveBtn = find.text('Approve & Verify').first;
+      await tester.ensureVisible(approveBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(approveBtn);
+      await tester.pumpAndSettle();
+
+      // Bulk Add tab
+      await tester.tap(find.text('Bulk Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load Sample'));
+      await tester.pumpAndSettle();
+      final importBtn = find.text('Import Volunteers into Roster');
+      await tester.ensureVisible(importBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(importBtn);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Imported 3 volunteers'), findsOneWidget);
+
+      // Certificates tab
+      await tester.tap(find.textContaining('Certificates ('));
+      await tester.pumpAndSettle();
+      expect(find.text('Certificate of Appreciation'), findsWidgets);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
+      await tester.pumpAndSettle();
+      expect(find.text('VERIFIED VOLUNTEER'), findsOneWidget);
     },
   );
 
   test('IdCardPdfService builds valid printable CR80 PDF bytes', () async {
     final bytes = await IdCardPdfService.buildPrintablePdf(
       MockData.currentVolunteer,
+    );
+    expect(bytes.length, greaterThan(1000));
+    final header = String.fromCharCodes(bytes.take(5));
+    expect(header, '%PDF-');
+  });
+
+  test('CertificatePdfService builds valid A4 landscape PDF bytes', () async {
+    final bytes = await CertificatePdfService.buildCertificatePdf(
+      OrganizationMockData.initialCertificates().first,
     );
     expect(bytes.length, greaterThan(1000));
     final header = String.fromCharCodes(bytes.take(5));

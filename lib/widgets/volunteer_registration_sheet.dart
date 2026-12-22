@@ -1,30 +1,38 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/mock_data.dart';
 import '../models/help_ticket.dart';
+import '../models/organization.dart';
 import '../models/squad.dart';
 import '../theme/app_theme.dart';
 
 Future<VolunteerProfile?> showVolunteerRegistrationSheet(
   BuildContext context, {
   VolunteerProfile? existingProfile,
+  List<String>? organizationOptions,
 }) {
   return showModalBottomSheet<VolunteerProfile>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (ctx) =>
-        VolunteerRegistrationSheet(existingProfile: existingProfile),
+    builder: (ctx) => VolunteerRegistrationSheet(
+      existingProfile: existingProfile,
+      organizationOptions: organizationOptions,
+    ),
   );
 }
 
 class VolunteerRegistrationSheet extends StatefulWidget {
-  const VolunteerRegistrationSheet({super.key, this.existingProfile});
+  const VolunteerRegistrationSheet({
+    super.key,
+    this.existingProfile,
+    this.organizationOptions,
+  });
 
   final VolunteerProfile? existingProfile;
+  final List<String>? organizationOptions;
 
   @override
   State<VolunteerRegistrationSheet> createState() =>
@@ -36,8 +44,11 @@ class _VolunteerRegistrationSheetState
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
+  late final TextEditingController _addressController;
   late final TextEditingController _areaController;
+  late final TextEditingController _aadhaarController;
 
+  late final List<String> _orgOptions;
   late String _selectedSquad;
   late String _selectedBloodGroup;
   late bool _availableToDonate;
@@ -48,13 +59,17 @@ class _VolunteerRegistrationSheetState
   void initState() {
     super.initState();
     final existing = widget.existingProfile;
+    _orgOptions = widget.organizationOptions ?? MockData.registrationSquadOptions;
     _nameController = TextEditingController(text: existing?.name ?? '');
     _phoneController = TextEditingController(text: existing?.phone ?? '');
+    _addressController = TextEditingController(text: existing?.address ?? '');
     _areaController = TextEditingController(text: existing?.baseLocation ?? '');
-    _selectedSquad = existing != null &&
-            MockData.registrationSquadOptions.contains(existing.squadName)
+    _aadhaarController = TextEditingController(
+      text: existing?.aadhaarNumber.replaceAll(RegExp(r'\D'), '') ?? '',
+    );
+    _selectedSquad = existing != null && _orgOptions.contains(existing.squadName)
         ? existing.squadName
-        : MockData.registrationSquadOptions.first;
+        : _orgOptions.first;
     _selectedBloodGroup = existing != null &&
             kBloodGroups.contains(existing.bloodGroup)
         ? existing.bloodGroup
@@ -100,7 +115,9 @@ class _VolunteerRegistrationSheetState
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _addressController.dispose();
     _areaController.dispose();
+    _aadhaarController.dispose();
     super.dispose();
   }
 
@@ -125,16 +142,36 @@ class _VolunteerRegistrationSheetState
       skillsList.add('Blood Donor ($_selectedBloodGroup)');
     }
 
+    final isIndependent = _selectedSquad == 'Independent Volunteer';
+    final keepExistingApproval = existing != null &&
+        existing.squadName == _selectedSquad &&
+        existing.approvalStatus == VolunteerApprovalStatus.approved;
+
+    final approvalStatus = isIndependent
+        ? VolunteerApprovalStatus.independent
+        : keepExistingApproval
+            ? VolunteerApprovalStatus.approved
+            : VolunteerApprovalStatus.pendingOrg;
+
+    final cleanAadhaar =
+        _aadhaarController.text.replaceAll(RegExp(r'\D'), '');
+
     final profile = VolunteerProfile(
       name: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
-      role: _selectedSquad == 'Independent Volunteer'
+      address: _addressController.text.trim(),
+      aadhaarNumber: cleanAadhaar,
+      role: isIndependent
           ? 'Community Responder'
-          : 'Verified Member · ${_areaController.text.trim()}',
+          : 'Member · ${_areaController.text.trim()}',
       squadName: _selectedSquad,
       baseLocation: _areaController.text.trim(),
       memberId: existing?.memberId ?? 'PRY-KL-5190',
-      isVerified: true, // Demo-verified on submit
+      isVerified: approvalStatus == VolunteerApprovalStatus.approved,
+      approvalStatus: approvalStatus,
+      verifiedByAuthority: keepExistingApproval
+          ? existing.verifiedByAuthority
+          : null,
       skills: skillsList,
       requestsFulfilled: existing?.requestsFulfilled ?? 0,
       mealsServed: existing?.mealsServed ?? 0,
@@ -153,6 +190,7 @@ class _VolunteerRegistrationSheetState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final isIndependent = _selectedSquad == 'Independent Volunteer';
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -212,7 +250,7 @@ class _VolunteerRegistrationSheetState
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Demo-verified immediately · Enters Volunteer Mode',
+                              'Photo, address & Aadhaar appear on your CR80 ID Card',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: AppColors.textSecondary,
                               ),
@@ -233,13 +271,13 @@ class _VolunteerRegistrationSheetState
             const Divider(height: 1),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                 child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Optional ID Card Photo Upload Row
+                      // ID Card Photo Upload Row
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -281,13 +319,13 @@ class _VolunteerRegistrationSheetState
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'ID Card Photo (Optional)',
+                                    'Passport-Style Photo',
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   Text(
-                                    'Used on your printable CR80 Volunteer Pass',
+                                    'Displayed on your printable CR80 Volunteer ID',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       fontSize: 11.5,
                                     ),
@@ -344,8 +382,22 @@ class _VolunteerRegistrationSheetState
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
+                        controller: _addressController,
+                        maxLines: 2,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Residential Address',
+                          hintText: 'House Name/No., Street, Post Office, PIN',
+                          prefixIcon: Icon(Icons.home_outlined),
+                        ),
+                        validator: (v) => (v == null || v.trim().length < 6)
+                            ? 'Please enter your full residential address'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
                         controller: _areaController,
-                        textInputAction: TextInputAction.done,
+                        textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
                           labelText: 'District / Area',
                           hintText: 'e.g. Kondotty, Malappuram',
@@ -355,15 +407,42 @@ class _VolunteerRegistrationSheetState
                             ? 'Please enter your district or area'
                             : null,
                       ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _aadhaarController,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(12),
+                        ],
+                        decoration: const InputDecoration(
+                          labelText: 'Aadhaar Number (12 digits)',
+                          hintText: 'e.g. 482910387412',
+                          helperText: 'Masked on public ID preview; used for authority verification',
+                          prefixIcon: Icon(Icons.credit_card_outlined),
+                        ),
+                        validator: (v) {
+                          final digits =
+                              (v ?? '').replaceAll(RegExp(r'\D'), '');
+                          if (digits.length != 12) {
+                            return 'Please enter a valid 12-digit Aadhaar number';
+                          }
+                          return null;
+                        },
+                      ),
                       const SizedBox(height: 16),
-                      Text('Squad Affiliation', style: theme.textTheme.titleSmall),
+                      Text(
+                        'Organization / Squad Affiliation',
+                        style: theme.textTheme.titleSmall,
+                      ),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         initialValue: _selectedSquad,
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.groups_outlined),
                         ),
-                        items: MockData.registrationSquadOptions
+                        items: _orgOptions
                             .map(
                               (squad) => DropdownMenuItem<String>(
                                 value: squad,
@@ -376,6 +455,51 @@ class _VolunteerRegistrationSheetState
                             setState(() => _selectedSquad = value);
                           }
                         },
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: isIndependent
+                              ? AppColors.surfaceMuted
+                              : AppColors.amberSoft,
+                          borderRadius:
+                              BorderRadius.circular(AppRadii.control),
+                          border: Border.all(
+                            color: isIndependent
+                                ? AppColors.border
+                                : AppColors.amberBorder,
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              isIndependent
+                                  ? Icons.info_outline_rounded
+                                  : Icons.verified_user_outlined,
+                              size: 18,
+                              color: isIndependent
+                                  ? AppColors.textSecondary
+                                  : AppColors.amberDark,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                isIndependent
+                                    ? 'Independent volunteers do not need organization authority approval and are shown as Individual (Self-Registered).'
+                                    : 'Requires consent & verification by $_selectedSquad\'s authorized authority in the Organization Portal before receiving a VERIFIED ID badge.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: isIndependent
+                                      ? AppColors.textSecondary
+                                      : AppColors.amberDark,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Text('Blood Group', style: theme.textTheme.titleSmall),
@@ -481,11 +605,21 @@ class _VolunteerRegistrationSheetState
               child: FilledButton.icon(
                 onPressed: _submit,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.green,
+                  backgroundColor: isIndependent
+                      ? AppColors.navy
+                      : AppColors.green,
                   minimumSize: const Size.fromHeight(50),
                 ),
-                icon: const Icon(Icons.verified_user_rounded),
-                label: const Text('Verify & Enter Volunteer Mode'),
+                icon: Icon(
+                  isIndependent
+                      ? Icons.person_add_alt_1_rounded
+                      : Icons.verified_user_rounded,
+                ),
+                label: Text(
+                  isIndependent
+                      ? 'Register & Enter Volunteer Mode'
+                      : 'Submit for Authority Verification',
+                ),
               ),
             ),
           ],

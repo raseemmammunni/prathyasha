@@ -188,26 +188,29 @@ abstract final class IdCardPdfService {
                       ),
                     ],
                   ),
-                  if (profile.isVerified)
-                    pw.Container(
-                      padding: const pw.EdgeInsets.symmetric(
-                        horizontal: 5.5,
-                        vertical: 2,
-                      ),
-                      decoration: pw.BoxDecoration(
-                        color: _green,
-                        borderRadius: pw.BorderRadius.circular(8),
-                      ),
-                      child: pw.Text(
-                        'VERIFIED',
-                        style: pw.TextStyle(
-                          color: PdfColors.white,
-                          fontSize: 5.0,
-                          fontWeight: pw.FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 5.5,
+                      vertical: 2,
+                    ),
+                    decoration: pw.BoxDecoration(
+                      color: profile.approvalStatus.name == 'approved'
+                          ? _green
+                          : profile.approvalStatus.name == 'rejected'
+                              ? _red
+                              : const PdfColor.fromInt(0xFFEF6C00),
+                      borderRadius: pw.BorderRadius.circular(8),
+                    ),
+                    child: pw.Text(
+                      profile.approvalStatus.pdfLabel,
+                      style: pw.TextStyle(
+                        color: PdfColors.white,
+                        fontSize: 4.8,
+                        fontWeight: pw.FontWeight.bold,
+                        letterSpacing: 0.5,
                       ),
                     ),
+                  ),
                 ],
               ),
             ),
@@ -411,13 +414,14 @@ abstract final class IdCardPdfService {
             ),
             pw.Expanded(
               child: pw.Padding(
-                padding: const pw.EdgeInsets.fromLTRB(10, 7, 10, 6),
+                padding: const pw.EdgeInsets.fromLTRB(10, 6, 10, 5),
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Row(
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                       children: [
+                        _field('AADHAAR NO.', profile.maskedAadhaar),
                         _field('EMERGENCY PHONE', profile.phone),
                         _field(
                           'BLOOD DONOR',
@@ -427,17 +431,40 @@ abstract final class IdCardPdfService {
                         ),
                       ],
                     ),
-                    pw.SizedBox(height: 5),
+                    pw.SizedBox(height: 4),
                     _field(
-                      'REGISTERED SKILLS',
-                      profile.skills.isEmpty
-                          ? 'General Relief Support'
-                          : profile.skills.join(' | '),
+                      'RESIDENTIAL ADDRESS',
+                      profile.address.isEmpty
+                          ? profile.baseLocation
+                          : profile.address,
+                      maxLines: 2,
                     ),
-                    pw.SizedBox(height: 6),
+                    pw.SizedBox(height: 4),
+                    pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Expanded(
+                          child: _field(
+                            'SKILLS',
+                            profile.skills.isEmpty
+                                ? 'General Relief Support'
+                                : profile.skills.join(' | '),
+                          ),
+                        ),
+                        pw.SizedBox(width: 6),
+                        _field(
+                          'VERIFIED BY',
+                          profile.isIndependent
+                              ? 'Self (Individual)'
+                              : (profile.verifiedByAuthority ??
+                                  'Pending Org Consent'),
+                        ),
+                      ],
+                    ),
+                    pw.SizedBox(height: 4.5),
                     pw.Container(
                       width: double.infinity,
-                      padding: const pw.EdgeInsets.all(5),
+                      padding: const pw.EdgeInsets.all(4),
                       decoration: pw.BoxDecoration(
                         color: _navySoft,
                         borderRadius: pw.BorderRadius.circular(3),
@@ -447,19 +474,9 @@ abstract final class IdCardPdfService {
                         textAlign: pw.TextAlign.center,
                         style: pw.TextStyle(
                           color: _navy,
-                          fontSize: 5.5,
+                          fontSize: 5.2,
                           fontWeight: pw.FontWeight.bold,
                         ),
-                      ),
-                    ),
-                    pw.SizedBox(height: 5),
-                    pw.Text(
-                      'This card certifies voluntary civic-aid membership under Prathyasha Kerala. '
-                      'Present at hospital gates and relief checkpoints. Not a government-issued ID.',
-                      style: const pw.TextStyle(
-                        color: _textMuted,
-                        fontSize: 4.9,
-                        lineSpacing: 1.2,
                       ),
                     ),
                     pw.Spacer(),
@@ -489,7 +506,7 @@ abstract final class IdCardPdfService {
     );
   }
 
-  static pw.Widget _field(String label, String value) {
+  static pw.Widget _field(String label, String value, {int maxLines = 1}) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -497,17 +514,17 @@ abstract final class IdCardPdfService {
           label,
           style: pw.TextStyle(
             color: _textMuted,
-            fontSize: 4.5,
+            fontSize: 4.3,
             fontWeight: pw.FontWeight.bold,
             letterSpacing: 0.4,
           ),
         ),
         pw.Text(
           _pdfSafe(value),
-          maxLines: 1,
+          maxLines: maxLines,
           style: pw.TextStyle(
             color: _textPrimary,
-            fontSize: 6.4,
+            fontSize: 5.9,
             fontWeight: pw.FontWeight.bold,
           ),
         ),

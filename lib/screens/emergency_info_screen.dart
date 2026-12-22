@@ -21,6 +21,7 @@ class EmergencyInfoScreen extends StatelessWidget {
     this.detectedLocation,
     this.onOpenMap,
     this.onOpenCommunityHub,
+    this.onOpenOrgPortal,
   });
 
   final bool showMalayalam;
@@ -28,6 +29,7 @@ class EmergencyInfoScreen extends StatelessWidget {
   final DetectedLocation? detectedLocation;
   final VoidCallback? onOpenMap;
   final VoidCallback? onOpenCommunityHub;
+  final VoidCallback? onOpenOrgPortal;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +139,20 @@ class EmergencyInfoScreen extends StatelessWidget {
             label: const Text('Join as a Volunteer'),
           ),
         ),
+        if (onOpenOrgPortal != null) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onOpenOrgPortal,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
+              icon: const Icon(Icons.apartment_rounded, size: 18),
+              label: const Text('Organization Portal (Create / Manage)'),
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
 
         // Emergency Utility Toolkit (SOS Strobe, Torch, GPS SMS, WhatsApp)

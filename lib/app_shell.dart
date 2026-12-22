@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'data/mock_data.dart';
+import 'data/organization_mock_data.dart';
 import 'data/weather_mock_data.dart';
 import 'models/chat_message.dart';
 import 'models/community_hub.dart';
 import 'models/help_ticket.dart';
+import 'models/organization.dart';
 import 'models/radio_channel.dart';
 import 'models/squad.dart';
 import 'models/volunteer_opportunity.dart';
@@ -13,6 +15,7 @@ import 'screens/alerts_weather_screen.dart';
 import 'screens/community_hub_screen.dart';
 import 'screens/dispatch_screen.dart';
 import 'screens/emergency_info_screen.dart';
+import 'screens/organization_portal_screen.dart';
 import 'screens/programs_and_drives_screen.dart';
 import 'screens/public_help_screen.dart';
 import 'screens/relief_map_screen.dart';
@@ -74,6 +77,12 @@ class _AppShellState extends State<AppShell> {
   late List<CampSupplyNeed> _campSupplies = CommunityMockData.initialSupplies();
   late List<SafetyCheckIn> _safetyCheckIns =
       CommunityMockData.initialCheckIns();
+  late List<OrganizationProfile> _organizations =
+      OrganizationMockData.initialOrganizations();
+  late List<OrgVolunteerRecord> _orgVolunteers =
+      OrganizationMockData.initialVolunteers();
+  late List<AppreciationCertificate> _certificates =
+      OrganizationMockData.initialCertificates();
   VolunteerProfile _profile = MockData.currentVolunteer;
 
   @override
@@ -269,10 +278,77 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  List<String> get _registrationOrgOptions => [
+    ..._organizations.map((o) => o.name),
+    'Independent Volunteer',
+  ];
+
+  void _syncProfileApproval(OrgVolunteerRecord record) {
+    if (record.id != _profile.memberId && !record.isCurrentUser) return;
+    _profile = _profile.copyWith(
+      approvalStatus: record.approvalStatus,
+      isVerified: record.approvalStatus == VolunteerApprovalStatus.approved,
+      verifiedByAuthority: record.verifiedByAuthority,
+    );
+  }
+
+  Future<void> _openOrgPortalRoute() {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (ctx, setModalState) => OrganizationPortalScreen(
+            organizations: _organizations,
+            volunteers: _orgVolunteers,
+            certificates: _certificates,
+            onCreateOrganization: (org) {
+              setState(() => _organizations = [..._organizations, org]);
+              setModalState(() {});
+            },
+            onApproveVolunteer: (volunteer, authorityName) {
+              final updated = volunteer.copyWith(
+                approvalStatus: VolunteerApprovalStatus.approved,
+                verifiedByAuthority: authorityName,
+              );
+              setState(() {
+                _orgVolunteers = _orgVolunteers
+                    .map((v) => v.id == volunteer.id ? updated : v)
+                    .toList();
+                _syncProfileApproval(updated);
+              });
+              setModalState(() {});
+            },
+            onRejectVolunteer: (volunteer) {
+              final updated = volunteer.copyWith(
+                approvalStatus: VolunteerApprovalStatus.rejected,
+                verifiedByAuthority: null,
+              );
+              setState(() {
+                _orgVolunteers = _orgVolunteers
+                    .map((v) => v.id == volunteer.id ? updated : v)
+                    .toList();
+                _syncProfileApproval(updated);
+              });
+              setModalState(() {});
+            },
+            onBulkAddVolunteers: (batch) {
+              setState(() => _orgVolunteers = [...batch, ..._orgVolunteers]);
+              setModalState(() {});
+            },
+            onIssueCertificate: (cert) {
+              setState(() => _certificates = [cert, ..._certificates]);
+              setModalState(() {});
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openRegistration({bool editingExisting = false}) async {
     final profile = await showVolunteerRegistrationSheet(
       context,
       existingProfile: editingExisting ? _profile : null,
+      organizationOptions: _registrationOrgOptions,
     );
     if (profile == null || !mounted) return;
     setState(() {
@@ -281,10 +357,44 @@ class _AppShellState extends State<AppShell> {
       if (!editingExisting) {
         _volunteerIndex = 0;
       }
+
+      if (!profile.isIndependent) {
+        final record = OrgVolunteerRecord(
+          id: profile.memberId,
+          name: profile.name,
+          phone: profile.phone,
+          address: profile.address,
+          aadhaarNumber: profile.aadhaarNumber,
+          district: profile.baseLocation,
+          organizationName: profile.squadName,
+          role: profile.role,
+          bloodGroup: profile.bloodGroup,
+          skills: profile.skills,
+          approvalStatus: profile.approvalStatus,
+          missionsCount: profile.requestsFulfilled,
+          mealsServed: profile.mealsServed,
+          bloodUnits: profile.bloodUnits,
+          verifiedByAuthority: profile.verifiedByAuthority,
+          isCurrentUser: true,
+        );
+        final exists = _orgVolunteers.any((v) => v.id == record.id);
+        _orgVolunteers = exists
+            ? _orgVolunteers.map((v) => v.id == record.id ? record : v).toList()
+            : [record, ..._orgVolunteers];
+      }
     });
+
+    final msg = profile.isIndependent
+        ? 'Welcome, ${profile.name}! Registered as Individual Volunteer.'
+        : profile.approvalStatus == VolunteerApprovalStatus.approved
+            ? 'Profile updated for ${profile.name} (${profile.squadName}).'
+            : 'Submitted! ${profile.name} awaits consent verification in ${profile.squadName}\'s Organization Portal.';
+
     _showMessage(
-      'Welcome, ${profile.name}! Demo-verified under ${profile.squadName}.',
-      backgroundColor: AppColors.green,
+      msg,
+      backgroundColor: profile.approvalStatus == VolunteerApprovalStatus.approved
+          ? AppColors.green
+          : AppColors.navy,
     );
   }
 
@@ -505,6 +615,7 @@ class _AppShellState extends State<AppShell> {
         onJoinAsVolunteer: () => _openRegistration(editingExisting: false),
         onOpenMap: _openMapRoute,
         onOpenCommunityHub: _openCommunityHubRoute,
+        onOpenOrgPortal: _openOrgPortalRoute,
       ),
     ];
 
@@ -557,6 +668,7 @@ class _AppShellState extends State<AppShell> {
             backgroundColor: AppColors.green,
           );
         },
+        onOpenOrgPortal: _openOrgPortalRoute,
       ),
     ];
 

@@ -44,6 +44,7 @@ class _VolunteerIdCardSheetState extends State<_VolunteerIdCardSheet> {
   _IdCardSide _side = _IdCardSide.front;
   bool _isExportingPdf = false;
   bool _isPickingPhoto = false;
+  bool _showFullAadhaar = false;
 
   Future<void> _pickPhoto() async {
     if (_isPickingPhoto) return;
@@ -197,7 +198,13 @@ class _VolunteerIdCardSheetState extends State<_VolunteerIdCardSheet> {
                             profile: _profile,
                             onTapPhoto: _pickPhoto,
                           )
-                        : _IdCardBack(profile: _profile),
+                        : _IdCardBack(
+                            profile: _profile,
+                            showFullAadhaar: _showFullAadhaar,
+                            onToggleAadhaar: () => setState(
+                              () => _showFullAadhaar = !_showFullAadhaar,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -352,37 +359,44 @@ class _IdCardFront extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (profile.isVerified)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.green,
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.verified_rounded,
-                          color: Colors.white,
-                          size: 10,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'VERIFIED',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: Colors.white,
-                            fontSize: 7.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
                   ),
+                  decoration: BoxDecoration(
+                    color: profile.approvalStatus.name == 'approved'
+                        ? AppColors.green
+                        : profile.approvalStatus.name == 'rejected'
+                            ? AppColors.emergencyRed
+                            : AppColors.amber,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        profile.approvalStatus.name == 'approved'
+                            ? Icons.verified_rounded
+                            : profile.approvalStatus.name == 'rejected'
+                                ? Icons.cancel_rounded
+                                : Icons.schedule_rounded,
+                        color: Colors.white,
+                        size: 10,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        profile.approvalStatus.pdfLabel,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: Colors.white,
+                          fontSize: 7.2,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.45,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -607,9 +621,15 @@ class _IdCardFront extends StatelessWidget {
 }
 
 class _IdCardBack extends StatelessWidget {
-  const _IdCardBack({required this.profile});
+  const _IdCardBack({
+    required this.profile,
+    required this.showFullAadhaar,
+    required this.onToggleAadhaar,
+  });
 
   final VolunteerProfile profile;
+  final bool showFullAadhaar;
+  final VoidCallback onToggleAadhaar;
 
   @override
   Widget build(BuildContext context) {
@@ -632,7 +652,7 @@ class _IdCardBack extends StatelessWidget {
         children: [
           Container(
             color: AppColors.navy,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -640,7 +660,7 @@ class _IdCardBack extends StatelessWidget {
                   'EMERGENCY VERIFICATION & TERMS',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: Colors.white,
-                    fontSize: 8.5,
+                    fontSize: 8.2,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.7,
                   ),
@@ -649,7 +669,7 @@ class _IdCardBack extends StatelessWidget {
                   profile.memberId,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: Colors.white70,
-                    fontSize: 8.5,
+                    fontSize: 8.2,
                   ),
                 ),
               ],
@@ -657,63 +677,107 @@ class _IdCardBack extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Expanded(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Flexible(
+                              child: _MiniField(
+                                label: 'AADHAAR NO.',
+                                value: showFullAadhaar
+                                    ? profile.formattedAadhaar
+                                    : profile.maskedAadhaar,
+                                boldValue: true,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            InkWell(
+                              onTap: onToggleAadhaar,
+                              child: Icon(
+                                showFullAadhaar
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                size: 13,
+                                color: AppColors.navy,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       _MiniField(
-                        label: 'EMERGENCY PHONE',
+                        label: 'PHONE',
                         value: profile.phone,
                         boldValue: true,
                       ),
+                      const SizedBox(width: 8),
                       _MiniField(
-                        label: 'BLOOD DONOR',
+                        label: 'DONOR',
                         value: profile.availableToDonate
-                            ? 'READY (${profile.bloodGroup})'
+                            ? profile.bloodGroup
                             : 'PAUSED',
                         boldValue: true,
                         crossAxisAlignment: CrossAxisAlignment.end,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   _MiniField(
-                    label: 'REGISTERED SKILLS',
-                    value: profile.skills.isEmpty
-                        ? 'General Relief Support'
-                        : profile.skills.join(' • '),
+                    label: 'RESIDENTIAL ADDRESS',
+                    value: profile.address.isEmpty
+                        ? profile.baseLocation
+                        : profile.address,
+                    maxLines: 2,
                   ),
-                  const SizedBox(height: 9),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _MiniField(
+                          label: 'SKILLS',
+                          value: profile.skills.isEmpty
+                              ? 'General Relief Support'
+                              : profile.skills.join(' • '),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _MiniField(
+                        label: 'VERIFIED BY',
+                        value: profile.isIndependent
+                            ? 'Self (Individual)'
+                            : (profile.verifiedByAuthority ??
+                                'Pending Org Consent'),
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 5,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.navySoft,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(
                       '112 ERSS  •  108 Ambulance  •  1070 KSDMA  •  1077 District EOC',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: AppColors.navy,
-                        fontSize: 8,
+                        fontSize: 7.5,
                         fontWeight: FontWeight.w800,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    'This card certifies voluntary civic-aid membership under Prathyasha Kerala. Present at hospital gates and relief checkpoints. Not a government-issued ID.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textMuted,
-                      fontSize: 7.8,
-                      height: 1.3,
                     ),
                   ),
                   const Spacer(),
@@ -748,12 +812,14 @@ class _MiniField extends StatelessWidget {
     required this.label,
     required this.value,
     this.boldValue = false,
+    this.maxLines = 1,
     this.crossAxisAlignment = CrossAxisAlignment.start,
   });
 
   final String label;
   final String value;
   final bool boldValue;
+  final int maxLines;
   final CrossAxisAlignment crossAxisAlignment;
 
   @override
@@ -766,7 +832,7 @@ class _MiniField extends StatelessWidget {
           label,
           style: theme.textTheme.labelSmall?.copyWith(
             color: AppColors.textMuted,
-            fontSize: 6.5,
+            fontSize: 6.3,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.45,
             height: 1.1,
@@ -774,13 +840,13 @@ class _MiniField extends StatelessWidget {
         ),
         Text(
           value,
-          maxLines: 1,
+          maxLines: maxLines,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.bodySmall?.copyWith(
             color: AppColors.textPrimary,
-            fontSize: boldValue ? 9.5 : 8.8,
+            fontSize: boldValue ? 8.8 : 8.2,
             fontWeight: boldValue ? FontWeight.w800 : FontWeight.w700,
-            height: 1.25,
+            height: 1.2,
           ),
         ),
       ],

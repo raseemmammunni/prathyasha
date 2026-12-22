@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../models/help_ticket.dart';
+import '../models/organization.dart';
 import '../models/squad.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
@@ -24,6 +25,7 @@ class SquadScreen extends StatefulWidget {
     this.onMarkEnRoute,
     this.onEditRegistration,
     this.onPhotoUpdated,
+    this.onOpenOrgPortal,
   });
 
   final VolunteerProfile profile;
@@ -35,6 +37,7 @@ class SquadScreen extends StatefulWidget {
   final ValueChanged<HelpTicket>? onMarkEnRoute;
   final VoidCallback? onEditRegistration;
   final ValueChanged<Uint8List>? onPhotoUpdated;
+  final VoidCallback? onOpenOrgPortal;
 
   @override
   State<SquadScreen> createState() => _SquadScreenState();
@@ -134,8 +137,29 @@ class _SquadScreenState extends State<SquadScreen> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  if (profile.isVerified)
-                    StatusPill.verified('VERIFIED VOLUNTEER'),
+                  if (profile.approvalStatus ==
+                      VolunteerApprovalStatus.approved)
+                    StatusPill.verified('VERIFIED VOLUNTEER')
+                  else
+                    StatusPill(
+                      label: profile.approvalStatus.badgeLabel,
+                      icon: profile.approvalStatus ==
+                              VolunteerApprovalStatus.rejected
+                          ? Icons.cancel_rounded
+                          : Icons.schedule_rounded,
+                      foregroundColor: profile.approvalStatus ==
+                              VolunteerApprovalStatus.rejected
+                          ? AppColors.emergencyRedDark
+                          : AppColors.amberDark,
+                      backgroundColor: profile.approvalStatus ==
+                              VolunteerApprovalStatus.rejected
+                          ? AppColors.emergencyRedSoft
+                          : AppColors.amberSoft,
+                      borderColor: profile.approvalStatus ==
+                              VolunteerApprovalStatus.rejected
+                          ? AppColors.emergencyRedBorder
+                          : AppColors.amberBorder,
+                    ),
                   const Spacer(),
                   InkWell(
                     onTap: widget.onToggleDuty,
@@ -185,6 +209,38 @@ class _SquadScreenState extends State<SquadScreen> {
                   ),
                 ],
               ),
+              if (profile.approvalStatus ==
+                  VolunteerApprovalStatus.pendingOrg) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.amberSoft,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.amberBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_user_outlined,
+                        size: 17,
+                        color: AppColors.amberDark,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Awaiting consent & verification from ${profile.squadName}\'s authorized authority in the Organization Portal.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.amberDark,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Wrap(
                 spacing: 6,
@@ -226,6 +282,22 @@ class _SquadScreenState extends State<SquadScreen> {
                   ],
                 ],
               ),
+              if (widget.onOpenOrgPortal != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onOpenOrgPortal,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      foregroundColor: AppColors.navy,
+                      side: const BorderSide(color: AppColors.navyBorder),
+                    ),
+                    icon: const Icon(Icons.apartment_rounded, size: 18),
+                    label: const Text('Organization Portal & Certificates'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
