@@ -7,23 +7,71 @@ import 'package:prathyasha/screens/dispatch_screen.dart';
 import 'package:prathyasha/screens/emergency_info_screen.dart';
 import 'package:prathyasha/screens/public_help_screen.dart';
 import 'package:prathyasha/screens/walkie_talkie_screen.dart';
+import 'package:prathyasha/services/location_service.dart';
+import 'package:prathyasha/widgets/live_home_hero_card.dart';
+
+class _FakeLocationService extends LocationService {
+  const _FakeLocationService(this.result);
+
+  final DetectedLocation result;
+
+  @override
+  Future<DetectedLocation> detectCurrentLocation({
+    String fallbackDistrict = 'Kozhikode',
+  }) async {
+    return result;
+  }
+}
 
 void main() {
   testWidgets(
-    'Prathyasha Public Mode (3 tabs incl. Alerts & News), district switcher, checklist, Registration, and Volunteer Mode',
+    'Prathyasha unified Hero Card falls back gracefully when location is unavailable',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const PrathyashaApp());
+      await tester.pumpWidget(
+        const PrathyashaApp(
+          locationService: _FakeLocationService(
+            DetectedLocation.unavailable(district: 'Kozhikode'),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      // --- Public Mode (default: 3 bottom tabs) ---
+      expect(find.byType(LiveHomeHeroCard), findsOneWidget);
+      expect(
+        find.text('Location unavailable — Tap to select'),
+        findsOneWidget,
+      );
+      expect(find.text('Alerts & Next Steps →'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Prathyasha auto-detects location, Public Mode (3 tabs), district switcher, checklist, Registration, and Volunteer Mode',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const PrathyashaApp(
+          locationService: _FakeLocationService(
+            DetectedLocation(
+              status: LocationDetectionStatus.detected,
+              district: 'Kozhikode',
+              displayLabel: 'Kozhikode, Kerala',
+              isAutoDetected: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // --- Public Mode (default: 3 bottom tabs + unified live Hero Card) ---
       expect(find.text('Prathyasha'), findsOneWidget);
       expect(find.text('KERALA'), findsOneWidget);
+      expect(find.byType(LiveHomeHeroCard), findsOneWidget);
+      expect(find.text('Kozhikode, Kerala'), findsOneWidget);
+      expect(find.text('Alerts & Next Steps →'), findsOneWidget);
       expect(find.text('Get Help'), findsOneWidget);
       expect(find.text('Alerts & News'), findsOneWidget);
       expect(find.text('Emergency Info'), findsOneWidget);
       expect(find.text('Request Blood'), findsOneWidget);
-      expect(find.text('Request Food'), findsOneWidget);
-      expect(find.text('Disaster Rescue SOS'), findsOneWidget);
 
       final publicScroll = find
           .descendant(
@@ -34,6 +82,22 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
+
+      await tester.scrollUntilVisible(
+        find.text('Request Food'),
+        150,
+        scrollable: publicScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Request Food'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Disaster Rescue SOS'),
+        150,
+        scrollable: publicScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Disaster Rescue SOS'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text("Today's Free Meal Points"),
@@ -77,7 +141,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(createdBlood, findsOneWidget);
 
-      // --- Alerts & News tab: Hero banner, district switcher, checklist, bulletins ---
+      // Jump straight to Alerts & News tab
       await tester.tap(find.text('Alerts & News'));
       await tester.pumpAndSettle();
       ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();

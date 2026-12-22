@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_shell.dart';
+import 'services/location_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -8,7 +9,9 @@ void main() {
 }
 
 class PrathyashaApp extends StatelessWidget {
-  const PrathyashaApp({super.key});
+  const PrathyashaApp({super.key, this.locationService});
+
+  final LocationService? locationService;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +19,7 @@ class PrathyashaApp extends StatelessWidget {
       title: 'Prathyasha — Kerala',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      home: const AppShell(),
+      home: AppShell(locationService: locationService),
     );
   }
 }

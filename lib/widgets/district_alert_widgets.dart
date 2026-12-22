@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/weather_mock_data.dart';
 import '../models/weather_alert.dart';
@@ -8,29 +9,8 @@ import '../theme/app_theme.dart';
 import 'app_card.dart';
 import 'status_pill.dart';
 
-String formatIstTimestamp(DateTime utcNow) {
-  final ist = utcNow.toUtc().add(const Duration(hours: 5, minutes: 30));
-  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final wd = weekdays[ist.weekday - 1];
-  final mo = months[ist.month - 1];
-  final hour12 = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
-  final period = ist.hour >= 12 ? 'PM' : 'AM';
-  final min = ist.minute.toString().padLeft(2, '0');
-  return '$wd, ${ist.day} $mo ${ist.year} • $hour12:$min $period IST';
+String formatLocalLiveTimestamp(DateTime now) {
+  return DateFormat('EEE, d MMM yyyy • h:mm a').format(now);
 }
 
 Future<String?> showDistrictPickerSheet(
@@ -189,10 +169,10 @@ class _LiveClockDistrictStripState extends State<LiveClockDistrictStrip> {
   @override
   void initState() {
     super.initState();
-    _formattedNow = formatIstTimestamp(DateTime.now());
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+    _formattedNow = formatLocalLiveTimestamp(DateTime.now());
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      final next = formatIstTimestamp(DateTime.now());
+      final next = formatLocalLiveTimestamp(DateTime.now());
       if (next != _formattedNow) {
         setState(() => _formattedNow = next);
       }

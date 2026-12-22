@@ -15,13 +15,16 @@ import 'screens/public_help_screen.dart';
 import 'screens/squad_chat_screen.dart';
 import 'screens/squad_screen.dart';
 import 'screens/walkie_talkie_screen.dart';
+import 'services/location_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/brand_app_bar.dart';
 import 'widgets/request_modals.dart';
 import 'widgets/volunteer_registration_sheet.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({super.key, this.locationService});
+
+  final LocationService? locationService;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -35,6 +38,9 @@ class _AppShellState extends State<AppShell> {
   int _ticketCounter = 2419;
   int _messageCounter = 8;
 
+  late final LocationService _locationService =
+      widget.locationService ?? const LocationService();
+  DetectedLocation _detectedLocation = const DetectedLocation.detecting();
   String _selectedDistrict = WeatherMockData.defaultDistrict;
   final Set<String> _checkedActionIds = <String>{'rain-2'};
 
@@ -45,6 +51,25 @@ class _AppShellState extends State<AppShell> {
   late List<RadioTransmission> _transmissions =
       MockData.initialTransmissions();
   VolunteerProfile _profile = MockData.currentVolunteer;
+
+  @override
+  void initState() {
+    super.initState();
+    _detectLocationOnLaunch();
+  }
+
+  Future<void> _detectLocationOnLaunch() async {
+    final result = await _locationService.detectCurrentLocation(
+      fallbackDistrict: _selectedDistrict,
+    );
+    if (!mounted) return;
+    // Do not override if the user manually picked a district while detecting.
+    if (_detectedLocation.status == LocationDetectionStatus.manual) return;
+    setState(() {
+      _detectedLocation = result;
+      _selectedDistrict = result.district;
+    });
+  }
 
   String _nextTicketId() => 'TKT-${_ticketCounter++}';
 
@@ -78,7 +103,10 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _selectDistrict(String district) {
-    setState(() => _selectedDistrict = district);
+    setState(() {
+      _selectedDistrict = district;
+      _detectedLocation = DetectedLocation.manual(district);
+    });
   }
 
   void _toggleActionItem(String id) {
@@ -336,7 +364,7 @@ class _AppShellState extends State<AppShell> {
     final publicScreens = [
       PublicHelpScreen(
         submittedTickets: _submittedPublicTickets,
-        selectedDistrict: _selectedDistrict,
+        detectedLocation: _detectedLocation,
         onSelectDistrict: _selectDistrict,
         onOpenAlertsTab: () => setState(() => _publicIndex = 1),
         showMalayalam: _showMalayalam,

@@ -4,20 +4,23 @@ import '../data/mock_data.dart';
 import '../data/weather_mock_data.dart';
 import '../models/help_ticket.dart';
 import '../models/program.dart';
+import '../services/location_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/action_card.dart';
 import '../widgets/app_card.dart';
 import '../widgets/district_alert_widgets.dart';
+import '../widgets/live_home_hero_card.dart';
 import '../widgets/status_pill.dart';
 
-/// Public Mode home tab: live date/time/district strip, compact IMD alert pill,
+/// Public Mode home tab: single prominent live Hero Card (auto-detected
+/// location, IMD alert color, real-time clock, weather & next steps),
 /// panic-friendly emergency request buttons, today's free Pothichoru meal
 /// points, and a clean read-only status tracker for submitted requests.
 class PublicHelpScreen extends StatelessWidget {
   const PublicHelpScreen({
     super.key,
     required this.submittedTickets,
-    required this.selectedDistrict,
+    required this.detectedLocation,
     required this.onSelectDistrict,
     required this.onOpenAlertsTab,
     required this.showMalayalam,
@@ -27,7 +30,7 @@ class PublicHelpScreen extends StatelessWidget {
   });
 
   final List<HelpTicket> submittedTickets;
-  final String selectedDistrict;
+  final DetectedLocation detectedLocation;
   final ValueChanged<String> onSelectDistrict;
   final VoidCallback onOpenAlertsTab;
   final bool showMalayalam;
@@ -35,26 +38,32 @@ class PublicHelpScreen extends StatelessWidget {
   final VoidCallback onRequestFood;
   final VoidCallback onRequestDisaster;
 
+  Future<void> _pickDistrict(BuildContext context) async {
+    final chosen = await showDistrictPickerSheet(
+      context,
+      selectedDistrict: detectedLocation.district,
+    );
+    if (chosen != null && chosen != detectedLocation.district) {
+      onSelectDistrict(chosen);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final mealDrops = MockData.featuredPothichoruProgram.drops;
-    final weather = WeatherMockData.forDistrict(selectedDistrict);
+    final weather = WeatherMockData.forDistrict(detectedLocation.district);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
-        // Live Date, Time & District selector strip (all 14 Kerala districts)
-        LiveClockDistrictStrip(
-          selectedDistrict: selectedDistrict,
-          onSelectDistrict: onSelectDistrict,
-        ),
-        const SizedBox(height: 10),
-
-        // Compact clickable Live Alert Status Pill -> jumps to Alerts & News
-        CompactAlertBannerPill(
+        // Single unified Hero Card combining location, alert badge, live clock,
+        // weather metrics, and one-tap "Alerts & Next Steps →" CTA
+        LiveHomeHeroCard(
           weather: weather,
-          onTap: onOpenAlertsTab,
+          detectedLocation: detectedLocation,
+          onTapLocation: () => _pickDistrict(context),
+          onOpenAlerts: onOpenAlertsTab,
         ),
         const SizedBox(height: 18),
 
