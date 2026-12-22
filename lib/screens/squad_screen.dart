@@ -18,6 +18,8 @@ class SquadScreen extends StatefulWidget {
     required this.showMalayalam,
     required this.onToggleDuty,
     required this.onCompleteTicket,
+    this.onMarkEnRoute,
+    this.onEditRegistration,
   });
 
   final VolunteerProfile profile;
@@ -26,6 +28,8 @@ class SquadScreen extends StatefulWidget {
   final bool showMalayalam;
   final VoidCallback onToggleDuty;
   final ValueChanged<HelpTicket> onCompleteTicket;
+  final ValueChanged<HelpTicket>? onMarkEnRoute;
+  final VoidCallback? onEditRegistration;
 
   @override
   State<SquadScreen> createState() => _SquadScreenState();
@@ -173,6 +177,20 @@ class _SquadScreenState extends State<SquadScreen> {
                 runSpacing: 6,
                 children: profile.skills.map((s) => SkillChip(label: s)).toList(),
               ),
+              if (widget.onEditRegistration != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onEditRegistration,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 17),
+                    label: const Text('Update Registration / Squad Profile'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -286,7 +304,7 @@ class _SquadScreenState extends State<SquadScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Tap Respond on any pending ticket in Need Help to assign it to your squad.',
+                    'Tap Claim Ticket on any pending request in Dispatch to assign it to your squad.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall,
                   ),
@@ -298,6 +316,10 @@ class _SquadScreenState extends State<SquadScreen> {
               TicketCard(
                 ticket: widget.activeTickets[i],
                 showCompleteButton: true,
+                onMarkEnRoute: widget.onMarkEnRoute != null &&
+                        widget.activeTickets[i].status == TicketStatus.claimed
+                    ? () => widget.onMarkEnRoute!(widget.activeTickets[i])
+                    : null,
                 onComplete: () =>
                     widget.onCompleteTicket(widget.activeTickets[i]),
               ),

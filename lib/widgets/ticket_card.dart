@@ -10,14 +10,18 @@ class TicketCard extends StatelessWidget {
     super.key,
     required this.ticket,
     this.onRespond,
+    this.onMarkEnRoute,
     this.onComplete,
     this.showCompleteButton = false,
+    this.respondLabel = 'Respond',
   });
 
   final HelpTicket ticket;
   final VoidCallback? onRespond;
+  final VoidCallback? onMarkEnRoute;
   final VoidCallback? onComplete;
   final bool showCompleteButton;
+  final String respondLabel;
 
   Color get _typeAccent => switch (ticket.type) {
     RequestType.blood => AppColors.emergencyRed,
@@ -41,11 +45,21 @@ class TicketCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isCompleted = ticket.status == TicketStatus.completed;
+    final isClaimed = ticket.status == TicketStatus.claimed;
+    final isEnRoute = ticket.status == TicketStatus.enRoute;
+
     final borderColor = isCompleted
         ? AppColors.greenBorder
-        : ticket.isUrgent && ticket.status == TicketStatus.pending
-            ? AppColors.emergencyRedBorder
-            : AppColors.border;
+        : isEnRoute
+            ? AppColors.navyBorder
+            : ticket.isUrgent && ticket.status == TicketStatus.pending
+                ? AppColors.emergencyRedBorder
+                : AppColors.border;
+
+    final canRespond = ticket.status == TicketStatus.pending && onRespond != null;
+    final canMarkEnRoute = showCompleteButton && isClaimed && onMarkEnRoute != null;
+    final canComplete =
+        showCompleteButton && (isClaimed || isEnRoute) && onComplete != null;
 
     return AppCard(
       borderColor: borderColor,
@@ -62,8 +76,7 @@ class TicketCard extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     StatusPill.forTicket(ticket),
-                    if (ticket.isUrgent &&
-                        ticket.status != TicketStatus.completed)
+                    if (ticket.isUrgent && !isCompleted)
                       StatusPill.urgent('URGENT'),
                     if (ticket.createdByUser)
                       const StatusPill(
@@ -199,43 +212,70 @@ class TicketCard extends StatelessWidget {
                 ),
             ],
           ),
-          if ((ticket.status == TicketStatus.pending && onRespond != null) ||
-              (showCompleteButton &&
-                  ticket.status == TicketStatus.claimed &&
-                  onComplete != null)) ...[
+          if (canRespond || canMarkEnRoute || canComplete) ...[
             const SizedBox(height: 14),
             const Divider(),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                if (ticket.status == TicketStatus.pending && onRespond != null)
+            if (canRespond)
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onRespond,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _typeAccent,
+                    minimumSize: const Size(0, 44),
+                  ),
+                  icon: const Icon(Icons.volunteer_activism_rounded, size: 18),
+                  label: Text(respondLabel),
+                ),
+              )
+            else if (canMarkEnRoute)
+              Row(
+                children: [
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: onRespond,
+                      onPressed: onMarkEnRoute,
                       style: FilledButton.styleFrom(
-                        backgroundColor: _typeAccent,
+                        backgroundColor: AppColors.navy,
                         minimumSize: const Size(0, 44),
                       ),
-                      icon: const Icon(Icons.volunteer_activism_rounded, size: 18),
-                      label: const Text('Respond'),
+                      icon: const Icon(Icons.directions_run_rounded, size: 18),
+                      label: const Text('En Route'),
                     ),
                   ),
-                if (showCompleteButton &&
-                    ticket.status == TicketStatus.claimed &&
-                    onComplete != null)
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: onComplete,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.green,
-                        minimumSize: const Size(0, 44),
+                  if (canComplete) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onComplete,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.green,
+                          side: const BorderSide(
+                            color: AppColors.greenBorder,
+                            width: 1.2,
+                          ),
+                          minimumSize: const Size(0, 44),
+                        ),
+                        icon: const Icon(Icons.task_alt_rounded, size: 18),
+                        label: const Text('Complete'),
                       ),
-                      icon: const Icon(Icons.task_alt_rounded, size: 18),
-                      label: const Text('Mark Completed'),
                     ),
+                  ],
+                ],
+              )
+            else if (canComplete)
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onComplete,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                    minimumSize: const Size(0, 44),
                   ),
-              ],
-            ),
+                  icon: const Icon(Icons.task_alt_rounded, size: 18),
+                  label: const Text('Mark Completed'),
+                ),
+              ),
           ],
         ],
       ),

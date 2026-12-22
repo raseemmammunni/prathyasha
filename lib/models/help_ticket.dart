@@ -19,11 +19,13 @@ enum RequestType {
 enum TicketStatus {
   pending,
   claimed,
+  enRoute,
   completed;
 
   String pillText(String? squadName) => switch (this) {
     TicketStatus.pending => 'PENDING',
     TicketStatus.claimed => 'CLAIMED BY ${(squadName ?? 'SQUAD').toUpperCase()}',
+    TicketStatus.enRoute => 'EN ROUTE • ${(squadName ?? 'SQUAD').toUpperCase()}',
     TicketStatus.completed => 'COMPLETED',
   };
 }

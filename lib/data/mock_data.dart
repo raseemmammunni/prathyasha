@@ -1,5 +1,8 @@
+import '../models/chat_message.dart';
+import '../models/emergency_info.dart';
 import '../models/help_ticket.dart';
 import '../models/program.dart';
+import '../models/radio_channel.dart';
 import '../models/squad.dart';
 import '../models/volunteer_opportunity.dart';
 
@@ -337,6 +340,233 @@ abstract final class MockData {
       isAvailable: true,
       isVerified: true,
       missionsCount: 33,
+    ),
+  ];
+
+  static const List<String> registrationSquadOptions = [
+    'Youth Brigade',
+    'White Guard',
+    'Ideal Relief Wing',
+    'Independent Volunteer',
+  ];
+
+  static const List<String> registrationSkillOptions = [
+    'Bike',
+    '4x4 Vehicle',
+    'First Aid',
+    'Swimming / Boat',
+    'Heavy Lifting',
+    'Electrician',
+  ];
+
+  static const List<KeralaHelpline> keralaHelplines = [
+    KeralaHelpline(
+      number: '112',
+      title: 'Emergency Response (ERSS)',
+      subtitle: 'All-in-one Police, Fire & Ambulance dispatch',
+      category: 'EMERGENCY',
+      isUrgent: true,
+    ),
+    KeralaHelpline(
+      number: '108',
+      title: 'Kaniv 108 Ambulance',
+      subtitle: 'Free 24×7 emergency medical ambulance across Kerala',
+      category: 'MEDICAL',
+      isUrgent: true,
+    ),
+    KeralaHelpline(
+      number: '1077',
+      title: 'KSDMA District Control Room',
+      subtitle: 'Flood, landslide, storm & relief camp coordination',
+      category: 'DISASTER',
+      isUrgent: true,
+    ),
+    KeralaHelpline(
+      number: '101',
+      title: 'Fire & Rescue Services',
+      subtitle: 'Rescue boats, fallen trees, fire & flood extraction',
+      category: 'RESCUE',
+    ),
+    KeralaHelpline(
+      number: '100',
+      title: 'Kerala Police Control',
+      subtitle: 'Traffic clearance, missing persons & urgent safety',
+      category: 'POLICE',
+    ),
+    KeralaHelpline(
+      number: '1056',
+      title: 'DISHA Health Helpline',
+      subtitle: '24×7 tele-health & hospital bed guidance (Kerala)',
+      category: 'HEALTH',
+    ),
+  ];
+
+  static const List<ReliefPlace> nearbyReliefPlaces = [
+    ReliefPlace(
+      name: 'Govt. Medical College Kozhikode',
+      type: 'Hospital & Blood Bank',
+      area: 'Medical College Junction · 24×7 Casualty',
+      distanceLabel: '1.8 km',
+      availability: 'Emergency Open · O+/B+ Stock OK',
+    ),
+    ReliefPlace(
+      name: 'Taluk Hospital Kondotty',
+      type: 'Public Hospital',
+      area: 'NH 966 Bypass Road, Kondotty',
+      distanceLabel: '2.4 km',
+      availability: 'OPD & Casualty Open',
+    ),
+    ReliefPlace(
+      name: 'Govt. VHSS Relief Camp',
+      type: 'Relief Shelter',
+      area: 'Kottuli Lowland Zone, Kozhikode',
+      distanceLabel: '4.0 km',
+      availability: '42 / 120 Beds Available',
+    ),
+    ReliefPlace(
+      name: 'Meppadi Panchayat Community Hall',
+      type: 'Relief Shelter',
+      area: 'Meppadi Town, Wayanad',
+      distanceLabel: '6.5 km',
+      availability: 'Active · Meals & First Aid',
+    ),
+  ];
+
+  static List<ChatMessage> initialChatMessages() => const [
+    ChatMessage(
+      id: 'MSG-1',
+      channel: ChatChannelId.allVolunteers,
+      senderName: 'Divya Krishnan',
+      senderSquad: 'Youth Brigade',
+      body: 'Morning check-in: 12 volunteers active across Kondotty and Kozhikode. Please keep TKT-2418 priority.',
+      timestamp: '09:12 AM',
+    ),
+    ChatMessage(
+      id: 'MSG-2',
+      channel: ChatChannelId.allVolunteers,
+      senderName: 'Nithin Raj',
+      senderSquad: 'Ideal Relief Wing',
+      body: 'Meppadi road culvert clearing is underway. Two 4x4 pickups on standby at Kalpetta.',
+      timestamp: '09:18 AM',
+      attachmentLabel: 'TKT-2416 · Meppadi Link Rd',
+    ),
+    ChatMessage(
+      id: 'MSG-3',
+      channel: ChatChannelId.bloodAlerts,
+      senderName: 'Arjun Nair',
+      senderSquad: 'Youth Brigade',
+      body: 'O- platelet call confirmed with Blood Bank Counter 2 at Medical College Kozhikode. Need 2 donors before 1 PM.',
+      timestamp: '09:24 AM',
+      attachmentLabel: 'TKT-2418 · O- Urgent',
+    ),
+    ChatMessage(
+      id: 'MSG-4',
+      channel: ChatChannelId.foodDispatch,
+      senderName: 'Ashiq Rahman',
+      senderSquad: 'White Guard',
+      body: 'Evening shelter meal run covered for Beach Road. Open lunch request TKT-2417 (18 people) at Kondotty still needs a bike runner.',
+      timestamp: '09:29 AM',
+      attachmentLabel: 'TKT-2417 · Taluk Hospital',
+    ),
+    ChatMessage(
+      id: 'MSG-5',
+      channel: ChatChannelId.youthBrigade,
+      senderName: 'Fathima Shahla',
+      senderSquad: 'Youth Brigade',
+      body: 'Pothichoru batch #1 (280 pkts) delivered at Medical College Main Gate. Batch #2 heading to IMCH Gate 2.',
+      timestamp: '12:08 PM',
+      attachmentLabel: 'Pothichoru · 620 pkts',
+    ),
+    ChatMessage(
+      id: 'MSG-6',
+      channel: ChatChannelId.whiteGuard,
+      senderName: 'Sreelakshmi Menon',
+      senderSquad: 'White Guard',
+      body: 'Palliative medicine kits packed for 18 households in Pulikkal & Vazhakkad. Route starts 9 AM Tuesday.',
+      timestamp: '09:05 AM',
+    ),
+    ChatMessage(
+      id: 'MSG-7',
+      channel: ChatChannelId.idealRelief,
+      senderName: 'Nithin Raj',
+      senderSquad: 'Ideal Relief Wing',
+      body: 'Chain saws, rope kits, and throw-bags loaded. Switching to CH-2 for radio checks.',
+      timestamp: '09:21 AM',
+      attachmentLabel: 'CH-2 · Kondotty Rescue',
+    ),
+  ];
+
+  static const List<RadioChannel> radioChannels = [
+    RadioChannel(
+      id: 'CH-1',
+      code: 'CH-1',
+      name: 'Kozhikode Dispatch',
+      frequencyLabel: '145.450 MHz · Relay',
+      activeListeners: 14,
+      zone: 'Kozhikode City & Beach',
+    ),
+    RadioChannel(
+      id: 'CH-2',
+      code: 'CH-2',
+      name: 'Kondotty Rescue',
+      frequencyLabel: '145.525 MHz · Relay',
+      activeListeners: 9,
+      zone: 'Kondotty & Pulikkal',
+    ),
+    RadioChannel(
+      id: 'CH-3',
+      code: 'CH-3',
+      name: 'Medical College Aid',
+      frequencyLabel: '145.600 MHz · Relay',
+      activeListeners: 11,
+      zone: 'GMC & IMCH Wards',
+    ),
+    RadioChannel(
+      id: 'CH-4',
+      code: 'CH-4',
+      name: 'Emergency Mesh',
+      frequencyLabel: 'BLE Mesh · Offline',
+      activeListeners: 6,
+      zone: 'Low-Signal Fallback',
+    ),
+  ];
+
+  static List<RadioTransmission> initialTransmissions() => const [
+    RadioTransmission(
+      id: 'TX-104',
+      channelId: 'CH-1',
+      senderName: 'Divya Krishnan',
+      senderSquad: 'Youth Brigade',
+      timestamp: '09:31 AM',
+      durationSeconds: 7,
+      transcriptPreview: 'Control to all riders — standby near Medical College bypass.',
+    ),
+    RadioTransmission(
+      id: 'TX-103',
+      channelId: 'CH-3',
+      senderName: 'Arjun Nair',
+      senderSquad: 'Youth Brigade',
+      timestamp: '09:26 AM',
+      durationSeconds: 5,
+      transcriptPreview: 'At Blood Bank Counter 2. Donor screening open for O negative.',
+    ),
+    RadioTransmission(
+      id: 'TX-102',
+      channelId: 'CH-2',
+      senderName: 'Fathima Shahla',
+      senderSquad: 'Youth Brigade',
+      timestamp: '09:19 AM',
+      durationSeconds: 9,
+      transcriptPreview: 'Van crossing Kondotty junction with 110 lunch packets for OPD.',
+    ),
+    RadioTransmission(
+      id: 'TX-101',
+      channelId: 'CH-4',
+      senderName: 'Nithin Raj',
+      senderSquad: 'Ideal Relief Wing',
+      timestamp: '09:10 AM',
+      durationSeconds: 6,
+      transcriptPreview: 'Mesh relay check from Meppadi ridge. Signal steady at 2 hops.',
     ),
   ];
 }

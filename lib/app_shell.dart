@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 
 import 'data/mock_data.dart';
+import 'models/chat_message.dart';
 import 'models/help_ticket.dart';
+import 'models/radio_channel.dart';
 import 'models/squad.dart';
 import 'models/volunteer_opportunity.dart';
-import 'screens/discover_screen.dart';
-import 'screens/home_screen.dart';
-import 'screens/programs_screen.dart';
+import 'screens/dispatch_screen.dart';
+import 'screens/emergency_info_screen.dart';
+import 'screens/programs_and_drives_screen.dart';
+import 'screens/public_help_screen.dart';
+import 'screens/squad_chat_screen.dart';
 import 'screens/squad_screen.dart';
+import 'screens/walkie_talkie_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/brand_app_bar.dart';
 import 'widgets/request_modals.dart';
+import 'widgets/volunteer_registration_sheet.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -20,19 +26,33 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int _currentIndex = 0;
+  bool _isVolunteerMode = false;
+  int _publicIndex = 0;
+  int _volunteerIndex = 0;
   bool _showMalayalam = false;
   int _ticketCounter = 2419;
+  int _messageCounter = 8;
 
   late List<HelpTicket> _tickets = MockData.initialTickets();
   late List<VolunteerOpportunity> _opportunities =
       MockData.initialOpportunities();
+  late List<ChatMessage> _chatMessages = MockData.initialChatMessages();
+  late List<RadioTransmission> _transmissions =
+      MockData.initialTransmissions();
   VolunteerProfile _profile = MockData.currentVolunteer;
 
   String _nextTicketId() => 'TKT-${_ticketCounter++}';
 
+  List<HelpTicket> get _submittedPublicTickets =>
+      _tickets.where((t) => t.createdByUser).toList();
+
   List<HelpTicket> get _myActiveTickets => _tickets
-      .where((t) => t.isAssignedToMe && t.status == TicketStatus.claimed)
+      .where(
+        (t) =>
+            t.isAssignedToMe &&
+            (t.status == TicketStatus.claimed ||
+                t.status == TicketStatus.enRoute),
+      )
       .toList();
 
   void _showMessage(String message, {Color? backgroundColor}) {
@@ -46,6 +66,31 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  void _toggleMode() {
+    setState(() {
+      _isVolunteerMode = !_isVolunteerMode;
+    });
+  }
+
+  Future<void> _openRegistration({bool editingExisting = false}) async {
+    final profile = await showVolunteerRegistrationSheet(
+      context,
+      existingProfile: editingExisting ? _profile : null,
+    );
+    if (profile == null || !mounted) return;
+    setState(() {
+      _profile = profile;
+      _isVolunteerMode = true;
+      if (!editingExisting) {
+        _volunteerIndex = 0;
+      }
+    });
+    _showMessage(
+      'Welcome, ${profile.name}! Demo-verified under ${profile.squadName}.',
+      backgroundColor: AppColors.green,
+    );
+  }
+
   Future<void> _openBloodModal() async {
     final ticket = await showBloodRequestModal(
       context,
@@ -55,7 +100,7 @@ class _AppShellState extends State<AppShell> {
     if (ticket == null || !mounted) return;
     setState(() => _tickets = [ticket, ..._tickets]);
     _showMessage(
-      'Blood alert ${ticket.id} posted live for ${ticket.bloodGroup}.',
+      'Blood alert ${ticket.id} submitted live for ${ticket.bloodGroup}.',
       backgroundColor: AppColors.emergencyRed,
     );
   }
@@ -88,7 +133,7 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Future<void> _respondToTicket(HelpTicket ticket) async {
+  Future<void> _claimTicket(HelpTicket ticket) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -99,7 +144,7 @@ class _AppShellState extends State<AppShell> {
         ),
         title: const Text('Claim Request?'),
         content: Text(
-          'Assign "${ticket.title}" (${ticket.id}) to ${_profile.squadName}? It will appear under My Squad → My Active Tickets.',
+          'Assign "${ticket.title}" (${ticket.id}) to ${_profile.squadName}? You can then update it to En Route and Completed.',
         ),
         actions: [
           TextButton(
@@ -108,7 +153,7 @@ class _AppShellState extends State<AppShell> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Respond & Claim'),
+            child: const Text('Claim Ticket'),
           ),
         ],
       ),
@@ -126,6 +171,19 @@ class _AppShellState extends State<AppShell> {
       }).toList();
     });
     _showMessage('${ticket.id} claimed by ${_profile.squadName}.');
+  }
+
+  void _markEnRoute(HelpTicket ticket) {
+    setState(() {
+      _tickets = _tickets.map((t) {
+        if (t.id != ticket.id) return t;
+        return t.copyWith(status: TicketStatus.enRoute);
+      }).toList();
+    });
+    _showMessage(
+      '${ticket.id} updated to En Route.',
+      backgroundColor: AppColors.navy,
+    );
   }
 
   void _completeTicket(HelpTicket ticket) {
@@ -186,25 +244,82 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  void _sendChatMessage({
+    required ChatChannelId channel,
+    required String body,
+    String? attachmentLabel,
+  }) {
+    final now = TimeOfDay.now();
+    final formatted =
+        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+
+    setState(() {
+      _chatMessages = [
+        ..._chatMessages,
+        ChatMessage(
+          id: 'MSG-${_messageCounter++}',
+          channel: channel,
+          senderName: _profile.name,
+          senderSquad: _profile.squadName,
+          body: body,
+          timestamp: formatted,
+          isMe: true,
+          attachmentLabel: attachmentLabel,
+        ),
+      ];
+    });
+  }
+
+  void _addTransmission(RadioTransmission tx) {
+    setState(() {
+      _transmissions = [tx, ..._transmissions];
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeTicketCount = _myActiveTickets.length;
 
-    final screens = [
-      HomeScreen(
-        tickets: _tickets,
+    final publicScreens = [
+      PublicHelpScreen(
+        submittedTickets: _submittedPublicTickets,
         showMalayalam: _showMalayalam,
         onRequestBlood: _openBloodModal,
         onRequestFood: _openFoodModal,
         onRequestDisaster: _openDisasterModal,
-        onRespondTicket: _respondToTicket,
+      ),
+      EmergencyInfoScreen(
+        showMalayalam: _showMalayalam,
+        onJoinAsVolunteer: () => _openRegistration(editingExisting: false),
+      ),
+    ];
+
+    final volunteerScreens = [
+      DispatchScreen(
+        tickets: _tickets,
+        onDuty: _profile.onDuty,
+        squadName: _profile.squadName,
+        showMalayalam: _showMalayalam,
+        onToggleDuty: _toggleDuty,
+        onClaimTicket: _claimTicket,
+        onMarkEnRoute: _markEnRoute,
         onCompleteTicket: _completeTicket,
       ),
-      ProgramsScreen(showMalayalam: _showMalayalam),
-      DiscoverScreen(
+      ProgramsAndDrivesScreen(
         opportunities: _opportunities,
         showMalayalam: _showMalayalam,
         onToggleJoin: _toggleOpportunityJoin,
+      ),
+      SquadChatScreen(
+        messages: _chatMessages,
+        tickets: _tickets,
+        currentProfile: _profile,
+        onSendMessage: _sendChatMessage,
+      ),
+      WalkieTalkieScreen(
+        transmissions: _transmissions,
+        currentProfile: _profile,
+        onAddTransmission: _addTransmission,
       ),
       SquadScreen(
         profile: _profile,
@@ -212,24 +327,32 @@ class _AppShellState extends State<AppShell> {
         roster: MockData.squadRoster,
         showMalayalam: _showMalayalam,
         onToggleDuty: _toggleDuty,
+        onMarkEnRoute: _markEnRoute,
         onCompleteTicket: _completeTicket,
+        onEditRegistration: () => _openRegistration(editingExisting: true),
       ),
     ];
 
     return Scaffold(
       appBar: BrandAppBar(
         showMalayalam: _showMalayalam,
-        subtitle: 'Civic Aid & Disaster Coordination',
+        isVolunteerMode: _isVolunteerMode,
+        onToggleMode: _toggleMode,
         onToggleLanguage: () =>
             setState(() => _showMalayalam = !_showMalayalam),
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: IndexedStack(
-            index: _currentIndex,
-            children: screens,
-          ),
+          child: _isVolunteerMode
+              ? IndexedStack(
+                  index: _volunteerIndex,
+                  children: volunteerScreens,
+                )
+              : IndexedStack(
+                  index: _publicIndex,
+                  children: publicScreens,
+                ),
         ),
       ),
       bottomNavigationBar: Container(
@@ -239,42 +362,66 @@ class _AppShellState extends State<AppShell> {
             top: BorderSide(color: AppColors.border, width: 1),
           ),
         ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.emergency_outlined),
-              selectedIcon: Icon(Icons.emergency_rounded),
-              label: 'Need Help',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.verified_outlined),
-              selectedIcon: Icon(Icons.verified_rounded),
-              label: 'Programs',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: Icon(Icons.explore_rounded),
-              label: 'Discover',
-            ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: activeTicketCount > 0,
-                backgroundColor: AppColors.navy,
-                label: Text('$activeTicketCount'),
-                child: const Icon(Icons.groups_outlined),
+        child: _isVolunteerMode
+            ? NavigationBar(
+                selectedIndex: _volunteerIndex,
+                onDestinationSelected: (idx) =>
+                    setState(() => _volunteerIndex = idx),
+                destinations: [
+                  const NavigationDestination(
+                    icon: Icon(Icons.assignment_outlined),
+                    selectedIcon: Icon(Icons.assignment_rounded),
+                    label: 'Dispatch',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.verified_outlined),
+                    selectedIcon: Icon(Icons.verified_rounded),
+                    label: 'Programs',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.forum_outlined),
+                    selectedIcon: Icon(Icons.forum_rounded),
+                    label: 'Chat',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.settings_input_antenna_outlined),
+                    selectedIcon: Icon(Icons.settings_input_antenna_rounded),
+                    label: 'Radio',
+                  ),
+                  NavigationDestination(
+                    icon: Badge(
+                      isLabelVisible: activeTicketCount > 0,
+                      backgroundColor: AppColors.navy,
+                      label: Text('$activeTicketCount'),
+                      child: const Icon(Icons.groups_outlined),
+                    ),
+                    selectedIcon: Badge(
+                      isLabelVisible: activeTicketCount > 0,
+                      backgroundColor: AppColors.navy,
+                      label: Text('$activeTicketCount'),
+                      child: const Icon(Icons.groups_rounded),
+                    ),
+                    label: 'My Squad',
+                  ),
+                ],
+              )
+            : NavigationBar(
+                selectedIndex: _publicIndex,
+                onDestinationSelected: (idx) =>
+                    setState(() => _publicIndex = idx),
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.emergency_outlined),
+                    selectedIcon: Icon(Icons.emergency_rounded),
+                    label: 'Get Help',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.support_agent_outlined),
+                    selectedIcon: Icon(Icons.support_agent_rounded),
+                    label: 'Emergency Info',
+                  ),
+                ],
               ),
-              selectedIcon: Badge(
-                isLabelVisible: activeTicketCount > 0,
-                backgroundColor: AppColors.navy,
-                label: Text('$activeTicketCount'),
-                child: const Icon(Icons.groups_rounded),
-              ),
-              label: 'My Squad',
-            ),
-          ],
-        ),
       ),
     );
   }

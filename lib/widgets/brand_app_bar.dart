@@ -7,11 +7,15 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.showMalayalam,
     required this.onToggleLanguage,
+    required this.isVolunteerMode,
+    required this.onToggleMode,
     this.subtitle,
   });
 
   final bool showMalayalam;
   final VoidCallback onToggleLanguage;
+  final bool isVolunteerMode;
+  final VoidCallback onToggleMode;
   final String? subtitle;
 
   @override
@@ -20,14 +24,16 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isCompact = MediaQuery.sizeOf(context).width < 430;
+
     return AppBar(
       toolbarHeight: 64,
-      titleSpacing: 16,
+      titleSpacing: 14,
       title: Row(
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
               color: AppColors.navy,
               borderRadius: BorderRadius.circular(10),
@@ -36,10 +42,10 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: const Icon(
               Icons.health_and_safety_rounded,
               color: Colors.white,
-              size: 21,
+              size: 20,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 9),
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,58 +54,124 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'Prathyasha',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: AppColors.navy,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 19,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.navySoft,
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
-                        border: Border.all(color: AppColors.navyBorder),
-                      ),
+                    Flexible(
                       child: Text(
-                        'KERALA',
-                        style: theme.textTheme.labelSmall?.copyWith(
+                        'Prathyasha',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge?.copyWith(
                           color: AppColors.navy,
-                          fontSize: 9.5,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 0.9,
+                          fontSize: isCompact ? 16.5 : 18.5,
+                          letterSpacing: -0.4,
                         ),
                       ),
                     ),
+                    if (!isCompact) ...[
+                      const SizedBox(width: 7),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.navySoft,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                          border: Border.all(color: AppColors.navyBorder),
+                        ),
+                        child: Text(
+                          'KERALA',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: AppColors.navy,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-                if (subtitle != null || showMalayalam)
-                  Text(
-                    showMalayalam
-                        ? 'പ്രത്യാശ · കേരള സിവിക് എയ്ഡ്'
-                        : subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
-                    ),
+                Text(
+                  showMalayalam
+                      ? 'പ്രത്യാശ · കേരള സിവിക് എയ്ഡ്'
+                      : subtitle ??
+                          (isVolunteerMode
+                              ? 'Volunteer Dispatch Mode'
+                              : 'Public Citizen Help · Kerala'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 10.5,
+                    color: AppColors.textMuted,
                   ),
+                ),
               ],
             ),
           ),
         ],
       ),
       actions: [
+        // Clean mode switch pill
         Padding(
-          padding: const EdgeInsets.only(right: 14),
+          padding: const EdgeInsets.only(right: 6),
+          child: Semantics(
+            button: true,
+            label: isVolunteerMode
+                ? 'Switch to Public Mode'
+                : 'Switch to Volunteer Portal',
+            child: InkWell(
+              onTap: onToggleMode,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              child: Container(
+                height: 34,
+                padding: EdgeInsets.symmetric(horizontal: isCompact ? 9 : 11),
+                decoration: BoxDecoration(
+                  color: isVolunteerMode
+                      ? AppColors.greenSoft
+                      : AppColors.navySoft,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(
+                    color: isVolunteerMode
+                        ? AppColors.greenBorder
+                        : AppColors.navyBorder,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isVolunteerMode
+                          ? Icons.public_rounded
+                          : Icons.shield_outlined,
+                      size: 14,
+                      color: isVolunteerMode
+                          ? AppColors.green
+                          : AppColors.navy,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      isVolunteerMode
+                          ? 'Public Mode'
+                          : (isCompact ? 'Volunteer' : 'Volunteer Portal'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: isVolunteerMode
+                            ? AppColors.green
+                            : AppColors.navy,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Bilingual toggle
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
           child: Semantics(
             button: true,
             label: showMalayalam
@@ -109,8 +181,8 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
               onTap: onToggleLanguage,
               borderRadius: BorderRadius.circular(AppRadii.pill),
               child: Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: BoxDecoration(
                   color: showMalayalam
                       ? AppColors.navy
@@ -125,19 +197,20 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
                   children: [
                     Icon(
                       Icons.translate_rounded,
-                      size: 15,
+                      size: 14,
                       color: showMalayalam ? Colors.white : AppColors.navy,
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      showMalayalam ? 'EN+മല' : 'EN',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: showMalayalam ? Colors.white : AppColors.navy,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.3,
+                    if (!isCompact) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        showMalayalam ? 'EN+മല' : 'EN',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: showMalayalam ? Colors.white : AppColors.navy,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

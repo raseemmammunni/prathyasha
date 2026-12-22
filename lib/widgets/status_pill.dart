@@ -39,6 +39,14 @@ class StatusPill extends StatelessWidget {
           backgroundColor: AppColors.navySoft,
           borderColor: AppColors.navyBorder,
         );
+      case TicketStatus.enRoute:
+        return StatusPill(
+          label: ticket.status.pillText(ticket.claimedBySquad),
+          icon: Icons.local_shipping_outlined,
+          foregroundColor: Colors.white,
+          backgroundColor: AppColors.navy,
+          borderColor: AppColors.navy,
+        );
       case TicketStatus.completed:
         return const StatusPill(
           label: 'COMPLETED',
@@ -138,6 +146,8 @@ class SkillChip extends StatelessWidget {
     if (lower.contains('food')) return Icons.restaurant_outlined;
     if (lower.contains('rope')) return Icons.terrain_rounded;
     if (lower.contains('radio')) return Icons.settings_input_antenna_rounded;
+    if (lower.contains('lifting')) return Icons.fitness_center_rounded;
+    if (lower.contains('electr')) return Icons.bolt_rounded;
     return Icons.check_circle_outline_rounded;
   }
 

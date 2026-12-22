@@ -11,44 +11,29 @@ A neutral, Kerala-focused civic aid, disaster management, and volunteer coordina
 - **Typography** — `Plus Jakarta Sans` via `google_fonts: 8.2.1`
 - **Bilingual Ready** — AppBar `EN` / `EN+മല` toggle with Malayalam subtitles
 
-## Structure
-```text
-lib/
-  main.dart
-  app_shell.dart
-  theme/app_theme.dart
-  models/
-    help_ticket.dart
-    program.dart
-    squad.dart
-    volunteer_opportunity.dart
-  data/mock_data.dart
-  widgets/
-    action_card.dart
-    app_card.dart
-    brand_app_bar.dart
-    request_modals.dart
-    status_pill.dart
-    ticket_card.dart
-  screens/
-    home_screen.dart
-    programs_screen.dart
-    discover_screen.dart
-    squad_screen.dart
-```
+## Modes & Navigation
+Toggle between **Public Mode** and **Volunteer Mode** from the AppBar pill (`Volunteer Portal` / `Public Mode`).
 
-## Tabs
-1. **Need Help** — Live status banner, 3 no-login action cards (*Request Blood*, *Request Food*, *Disaster Rescue SOS*) with interactive bottom-sheet modals, and live nearby requests feed with **Respond** claim flow.
-2. **Programs** — Featured **Pothichoru — Hospital Meal Drive** (`VERIFIED • RESERVED PROGRAM`, Youth Brigade schedule & drop table) plus recurring community drives (*Blood Camp Calendar*, *Palliative Medicine Run*, *Evening Porridge Drive*).
-3. **Discover** — Filterable volunteer opportunities across Kerala with spots-left progress bars, skill tags, and live **Join Drive / Joined** toggle.
-4. **My Squad** — Verified volunteer profile with on-duty toggle, impact stats (*Requests Fulfilled*, *Meals Served*, *Blood Units*), and segmented **My Active Tickets / Squad Roster** view.
+### Public Mode (Default — 2 bottom tabs)
+1. **Get Help** — 3 no-login action cards (*Request Blood*, *Request Food*, *Disaster Rescue SOS*), **Today's Free Meal Points** (Youth Brigade's Pothichoru schedule), and live read-only request status tracker.
+2. **Emergency Info** — Offline-ready Kerala helplines (`112`, `108`, `1077`, `101`, `100`, `1056`), nearby relief camps/hospitals, and **Join as a Volunteer** registration CTA.
+
+### Volunteer Mode (5 bottom tabs)
+1. **Dispatch** — Live ticket feed with filters (`All`, `Blood`, `Food`, `SOS`, `Urgent`), `On Duty` toggle, and `Claim → En Route → Completed` workflow.
+2. **Programs & Drives** — Segmented switch combining **Programs** (featured reserved **Youth Brigade — Pothichoru** card & recurring drives) and **Volunteer Drives** (category filter chips & `Join / Joined` toggle).
+3. **Chat** — `SquadChatScreen` with 6 channels (`#all-volunteers`, `#blood-alerts`, `#food-dispatch`, `#youth-brigade`, `#white-guard`, `#ideal-relief`), squad badges, quick-share ticket/location chips, and live message input.
+4. **Radio (Walkie-Talkie)** — `WalkieTalkieScreen` tactical PTT UI with 4 channels (`CH-1` to `CH-4`), `Online Relay` / `Offline Mesh BLE` preview badge, animated **Hold to Talk** button, **SOS Beacon**, and voice-clip log.
+5. **My Squad** — Verified volunteer profile, registration edit sheet, impact stats, active tickets, and squad roster.
+
+## Volunteer Registration
+Triggered from Public Mode's **Join as a Volunteer** button or from **My Squad**. Captures full name, phone, district/area, squad (`Youth Brigade`, `White Guard`, `Ideal Relief Wing`, `Independent Volunteer`), blood group + donor availability toggle, and skill tags; demo-verifies immediately and enters Volunteer Mode.
 
 ## Run & Verify
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter build web
+flutter run -d chrome
 ```
 
-> Dependencies strictly use `package:flutter/material.dart` (Material 3) and `google_fonts: 8.2.1` (no `material_ui`).
+> Dependencies strictly use `package:flutter/material.dart` (Material 3), `environment.sdk: ^3.10.0`, and `google_fonts: 8.2.1` (no `material_ui`).

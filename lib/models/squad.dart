@@ -11,6 +11,9 @@ class VolunteerProfile {
     required this.mealsServed,
     required this.bloodUnits,
     required this.onDuty,
+    this.phone = '+91 98470 40821',
+    this.bloodGroup = 'O+',
+    this.availableToDonate = true,
   });
 
   final String name;
@@ -24,6 +27,9 @@ class VolunteerProfile {
   final int mealsServed;
   final int bloodUnits;
   final bool onDuty;
+  final String phone;
+  final String bloodGroup;
+  final bool availableToDonate;
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -33,23 +39,36 @@ class VolunteerProfile {
   }
 
   VolunteerProfile copyWith({
+    String? name,
+    String? role,
+    String? squadName,
+    String? baseLocation,
+    String? memberId,
+    bool? isVerified,
+    List<String>? skills,
     int? requestsFulfilled,
     int? mealsServed,
     int? bloodUnits,
     bool? onDuty,
+    String? phone,
+    String? bloodGroup,
+    bool? availableToDonate,
   }) {
     return VolunteerProfile(
-      name: name,
-      role: role,
-      squadName: squadName,
-      baseLocation: baseLocation,
-      memberId: memberId,
-      isVerified: isVerified,
-      skills: skills,
+      name: name ?? this.name,
+      role: role ?? this.role,
+      squadName: squadName ?? this.squadName,
+      baseLocation: baseLocation ?? this.baseLocation,
+      memberId: memberId ?? this.memberId,
+      isVerified: isVerified ?? this.isVerified,
+      skills: skills ?? this.skills,
       requestsFulfilled: requestsFulfilled ?? this.requestsFulfilled,
       mealsServed: mealsServed ?? this.mealsServed,
       bloodUnits: bloodUnits ?? this.bloodUnits,
       onDuty: onDuty ?? this.onDuty,
+      phone: phone ?? this.phone,
+      bloodGroup: bloodGroup ?? this.bloodGroup,
+      availableToDonate: availableToDonate ?? this.availableToDonate,
     );
   }
 }
