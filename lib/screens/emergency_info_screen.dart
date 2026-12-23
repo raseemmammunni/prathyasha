@@ -21,8 +21,8 @@ class EmergencyInfoScreen extends StatelessWidget {
     this.detectedLocation,
     this.onOpenMap,
     this.onOpenCommunityHub,
-    this.onOpenOrgPortal,
     this.onRegisterOrganization,
+    this.onOpenLogin,
   });
 
   final bool showMalayalam;
@@ -30,8 +30,8 @@ class EmergencyInfoScreen extends StatelessWidget {
   final DetectedLocation? detectedLocation;
   final VoidCallback? onOpenMap;
   final VoidCallback? onOpenCommunityHub;
-  final VoidCallback? onOpenOrgPortal;
   final VoidCallback? onRegisterOrganization;
+  final VoidCallback? onOpenLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -71,105 +71,95 @@ class EmergencyInfoScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Volunteer Registration CTA Card
+        // Single combined Join & Registration Box
         AppCard(
           backgroundColor: AppColors.navy,
           borderColor: AppColors.navy,
           padding: const EdgeInsets.all(16),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.volunteer_activism_rounded,
-                  color: Colors.white,
-                  size: 25,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Want to help your neighbourhood?',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Register for blood alerts, relief runs & squad radio.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.volunteer_activism_rounded,
+                      color: Colors.white,
+                      size: 24,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Join Prathyasha',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Help your neighbours as a volunteer or register your relief / news organization.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              FilledButton(
+              const SizedBox(height: 14),
+              FilledButton.icon(
                 onPressed: onJoinAsVolunteer,
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.navy,
-                  minimumSize: const Size(0, 42),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  backgroundColor: AppColors.green,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(46),
                 ),
-                child: const Text('Join'),
+                icon: const Icon(Icons.how_to_reg_rounded, size: 19),
+                label: const Text('Want to Help Neighbor'),
               ),
+              if (onRegisterOrganization != null) ...[
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: onRegisterOrganization,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.navy,
+                    minimumSize: const Size.fromHeight(46),
+                  ),
+                  icon: const Icon(Icons.add_business_rounded, size: 19),
+                  label: const Text('Register as Organization'),
+                ),
+              ],
+              if (onOpenLogin != null) ...[
+                const SizedBox(height: 10),
+                Divider(color: Colors.white.withValues(alpha: 0.18), height: 1),
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: onOpenLogin,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(38),
+                  ),
+                  icon: const Icon(Icons.login_rounded, size: 17),
+                  label: const Text('Already registered? Login'),
+                ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: onJoinAsVolunteer,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.green,
-              minimumSize: const Size.fromHeight(48),
-            ),
-            icon: const Icon(Icons.how_to_reg_rounded, size: 19),
-            label: const Text('Join as a Volunteer'),
-          ),
-        ),
-        if (onRegisterOrganization != null) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onRegisterOrganization,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.navy,
-                minimumSize: const Size.fromHeight(48),
-              ),
-              icon: const Icon(Icons.add_business_rounded, size: 19),
-              label: const Text('Register as Organization'),
-            ),
-          ),
-        ],
-        if (onOpenOrgPortal != null) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onOpenOrgPortal,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(44),
-              ),
-              icon: const Icon(Icons.dashboard_outlined, size: 18),
-              label: const Text('Open Organization Dashboard'),
-            ),
-          ),
-        ],
         const SizedBox(height: 18),
 
         // Emergency Utility Toolkit (SOS Strobe, Torch, GPS SMS, WhatsApp)
@@ -274,7 +264,7 @@ class EmergencyInfoScreen extends StatelessWidget {
                             Icons.inventory_2_outlined,
                             size: 17,
                           ),
-                          label: const Text('Supplies & Safe'),
+                          label: const Text('Relief Supplies'),
                         ),
                       ),
                   ],

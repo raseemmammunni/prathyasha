@@ -90,9 +90,10 @@ class _AlertsWeatherScreenState extends State<AlertsWeatherScreen> {
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
-        LiveClockDistrictStrip(
-          selectedDistrict: widget.selectedDistrict,
-          onSelectDistrict: widget.onSelectDistrict,
+        EqualDateWeatherRow(
+          weather: weather,
+          onPickDistrict: _pickDistrict,
+          onWhatToDoNext: _scrollToActionGuide,
         ),
         const SizedBox(height: 10),
 

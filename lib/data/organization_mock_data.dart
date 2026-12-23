@@ -12,6 +12,7 @@ abstract final class OrganizationMockData {
       authorityTitle: 'District Coordinator',
       contactPhone: '+91 98470 11220',
       officialEmail: 'coord@youthbrigade.kerala.example',
+      address: 'Thurakkal Junction, NH 966, Kondotty, Malappuram 673638',
     ),
     OrganizationProfile(
       id: 'ORG-WG',
@@ -23,6 +24,7 @@ abstract final class OrganizationMockData {
       authorityTitle: 'Chief Secretary',
       contactPhone: '+91 94460 33441',
       officialEmail: 'desk@whiteguard.kerala.example',
+      address: 'Medical College Road, Kovoor, Kozhikode 673008',
     ),
     OrganizationProfile(
       id: 'ORG-IRW',
@@ -34,6 +36,7 @@ abstract final class OrganizationMockData {
       authorityTitle: 'Rescue Operations Head',
       contactPhone: '+91 97450 77882',
       officialEmail: 'ops@idealrelief.kerala.example',
+      address: 'Meppadi Town Square, Kalpetta Road, Wayanad 673577',
     ),
   ];
 

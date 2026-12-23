@@ -61,6 +61,28 @@ class SafetyCheckIn {
   final bool isSafe;
 }
 
+class SupplyOffer {
+  const SupplyOffer({
+    required this.id,
+    required this.donorName,
+    required this.itemName,
+    required this.quantityLabel,
+    required this.locationLabel,
+    required this.contactPhone,
+    required this.note,
+    required this.timestamp,
+  });
+
+  final String id;
+  final String donorName;
+  final String itemName;
+  final String quantityLabel;
+  final String locationLabel;
+  final String contactPhone;
+  final String note;
+  final String timestamp;
+}
+
 class ReliefMapPin {
   const ReliefMapPin({
     required this.id,
@@ -142,6 +164,29 @@ abstract final class CommunityMockData {
       locationLabel: 'Kondotty Bypass Relative House',
       note: 'Safe indoors; battery at 60% so checking in early.',
       timestamp: '12:04 PM',
+    ),
+  ];
+
+  static List<SupplyOffer> initialOffers() => const [
+    SupplyOffer(
+      id: 'OFR-1',
+      donorName: 'Calicut Wholesale Mart',
+      itemName: 'Rice Bags (10 kg) & Pulses',
+      quantityLabel: '20 Bags',
+      locationLabel: 'Palayam, Kozhikode',
+      contactPhone: '+91 98470 55110',
+      note: 'Packed and ready for pickup by any verified relief vehicle.',
+      timestamp: '11:20 AM',
+    ),
+    SupplyOffer(
+      id: 'OFR-2',
+      donorName: 'Nisha & Neighbours Group',
+      itemName: 'Dry Clothes, Towels & Blankets',
+      quantityLabel: '35 Sets',
+      locationLabel: 'Thurakkal, Kondotty',
+      contactPhone: '+91 94462 77890',
+      note: 'Clean, sorted by family size. Can drop at Taluk Hospital desk.',
+      timestamp: '12:15 PM',
     ),
   ];
 

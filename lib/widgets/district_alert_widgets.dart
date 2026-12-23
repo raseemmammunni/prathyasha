@@ -275,6 +275,256 @@ class _LiveClockDistrictStripState extends State<LiveClockDistrictStrip> {
   }
 }
 
+/// Side-by-side Date & Time box and Weather box with identical width and height.
+class EqualDateWeatherRow extends StatefulWidget {
+  const EqualDateWeatherRow({
+    super.key,
+    required this.weather,
+    required this.onPickDistrict,
+    required this.onWhatToDoNext,
+  });
+
+  final DistrictWeather weather;
+  final VoidCallback onPickDistrict;
+  final VoidCallback onWhatToDoNext;
+
+  @override
+  State<EqualDateWeatherRow> createState() => _EqualDateWeatherRowState();
+}
+
+class _EqualDateWeatherRowState extends State<EqualDateWeatherRow> {
+  static final DateFormat _timeFmt = DateFormat('h:mm a');
+  static final DateFormat _dayFmt = DateFormat('EEEE');
+  static final DateFormat _dateFmt = DateFormat('d MMM yyyy');
+
+  late DateTime _now;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _now = DateTime.now();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final next = DateTime.now();
+      if (next.minute != _now.minute ||
+          next.hour != _now.hour ||
+          next.day != _now.day) {
+        setState(() => _now = next);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final w = widget.weather;
+    final level = w.alertLevel;
+    final fg = level.onHero;
+    final isYellow = level == AlertLevel.yellow;
+    final mutedFg = fg.withValues(alpha: isYellow ? 0.8 : 0.86);
+    const double boxHeight = 148;
+
+    return Row(
+      children: [
+        // Box 1: Date & Time (exact same width & height as Weather box)
+        Expanded(
+          child: InkWell(
+            onTap: widget.onPickDistrict,
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              height: boxHeight,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.navy,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.navy),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 13,
+                        color: Colors.white70,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'DATE & TIME',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: Colors.white70,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _timeFmt.format(_now),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _dayFmt.format(_now),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        _dateFmt.format(_now),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_rounded,
+                        size: 12,
+                        color: Colors.white70,
+                      ),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          w.district,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        // Box 2: Weather (exact same width & height as Date & Time box)
+        Expanded(
+          child: InkWell(
+            onTap: widget.onWhatToDoNext,
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              height: boxHeight,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [level.color, level.gradientEnd],
+                ),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        level == AlertLevel.green
+                            ? Icons.wb_sunny_rounded
+                            : Icons.thunderstorm_rounded,
+                        size: 13,
+                        color: fg,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          level.badgeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: fg,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${w.temperatureC}°C',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: fg,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        w.condition,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    '${w.rainfall24hMm.toStringAsFixed(1)} mm · ${w.windKmh} km/h',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: mutedFg,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Compact one-tap Live Alert Status Pill shown at the top of Get Help / Dispatch.
 class CompactAlertBannerPill extends StatelessWidget {
   const CompactAlertBannerPill({

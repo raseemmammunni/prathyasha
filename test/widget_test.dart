@@ -230,20 +230,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2 / 4 READY'), findsOneWidget);
 
-      // --- Emergency Info tab + Toolkit + Supplies/Safe + Volunteer Registration ---
+      // --- Emergency Info tab + Toolkit + Relief Supplies + Combined Join Box ---
       await tester.tap(find.text('Emergency Info'));
       await tester.pumpAndSettle();
       expect(find.text('Emergency Toolkit'), findsOneWidget);
       expect(find.text('SOS Strobe'), findsOneWidget);
-      expect(find.text('Supplies & Safe'), findsOneWidget);
+      expect(find.text('Relief Supplies'), findsOneWidget);
+      expect(find.text('Open Organization Dashboard'), findsNothing);
+      expect(find.text('Want to Help Neighbor'), findsOneWidget);
+      expect(find.text('Register as Organization'), findsOneWidget);
+      expect(find.text('Already registered? Login'), findsOneWidget);
 
-      // Open Supplies & Safe hub and pledge +5 water cans
-      final suppliesBtn = find.text('Supplies & Safe');
+      // Open Relief Supplies (Willing to Give + Request tabs) and pledge +5 water cans
+      final suppliesBtn = find.text('Relief Supplies');
       await tester.ensureVisible(suppliesBtn);
       await tester.pumpAndSettle();
       await tester.tap(suppliesBtn);
       await tester.pumpAndSettle();
-      expect(find.text('Relief Supplies & Safety'), findsOneWidget);
+      expect(find.text('Relief Supplies'), findsOneWidget);
+      expect(find.textContaining('Willing to Give ('), findsOneWidget);
+      await tester.tap(find.textContaining('Request ('));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Pledge +5').first);
       await tester.pumpAndSettle();
       expect(find.text('19 / 25 Cans'), findsOneWidget);
@@ -271,7 +278,7 @@ void main() {
       expect(find.text('112'), findsOneWidget);
       expect(find.text('108'), findsOneWidget);
 
-      final joinVolunteerBtn = find.text('Join as a Volunteer');
+      final joinVolunteerBtn = find.text('Want to Help Neighbor');
       await tester.scrollUntilVisible(
         joinVolunteerBtn,
         -200,
@@ -500,25 +507,63 @@ void main() {
         findsOneWidget,
       );
       expect(find.byTooltip('Detect exact GPS location'), findsOneWidget);
+      final publicScroll = find
+          .descendant(
+            of: find.descendant(
+              of: find.byType(PublicHelpScreen),
+              matching: find.byType(ListView),
+            ).first,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final iAmSafeBtn = find.text('I am Safe');
+      await tester.scrollUntilVisible(
+        iAmSafeBtn,
+        200,
+        scrollable: publicScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(iAmSafeBtn, findsOneWidget);
 
       // Navigate to Emergency Info -> Register as Organization
       await tester.tap(find.text('Emergency Info'));
       await tester.pumpAndSettle();
+      expect(find.text('Open Organization Dashboard'), findsNothing);
       final regOrgBtn = find.text('Register as Organization');
       await tester.ensureVisible(regOrgBtn);
       await tester.pumpAndSettle();
       await tester.tap(regOrgBtn);
       await tester.pumpAndSettle();
 
-      // Registration sheet auto-opens
+      // Registration sheet auto-opens with mandatory Reg No, Address, Email & Password
       expect(find.text('Create Organization Portal'), findsOneWidget);
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Organization Name'),
+        find.widgetWithText(TextFormField, 'Organization Name *'),
         'Malabar Care Trust',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Authorized Authority Name'),
+        find.widgetWithText(TextFormField, 'Registration Number * (Mandatory)'),
+        'KL/KKD/2026/901',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full Official Address * (Mandatory)'),
+        '2nd Floor, Civic Plaza, Mavoor Road, Kozhikode 673004',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Authorized Authority Name *'),
         'Dr. Anoop Nair',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Official Contact Phone *'),
+        '+91 98470 90123',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Official Email (Login ID) *'),
+        'admin@malabarcare.org',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Portal Login Password *'),
+        'care2026',
       );
       final launchBtn = find.text('Launch Organization Portal');
       await tester.ensureVisible(launchBtn);
@@ -530,6 +575,32 @@ void main() {
       expect(find.text('Organization Portal'), findsOneWidget);
       expect(find.text('Malabar Care Trust'), findsWidgets);
       expect(find.text('Dashboard (0)'), findsOneWidget);
+
+      // Go back and test Login as that newly registered Organization
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Already registered? Login'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Organization'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(
+          TextFormField,
+          'Organization Email / Reg No. / Name',
+        ),
+        'admin@malabarcare.org',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'care2026',
+      );
+      final loginSubmit = find.text('Login to Organization Dashboard');
+      await tester.ensureVisible(loginSubmit);
+      await tester.pumpAndSettle();
+      await tester.tap(loginSubmit);
+      await tester.pumpAndSettle();
+      expect(find.text('Organization Portal'), findsOneWidget);
+      expect(find.text('Malabar Care Trust'), findsWidgets);
     },
   );
 }

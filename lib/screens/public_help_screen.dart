@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/mock_data.dart';
 import '../data/weather_mock_data.dart';
+import '../models/community_hub.dart';
 import '../models/help_ticket.dart';
 import '../models/program.dart';
 import '../models/weather_alert.dart';
@@ -30,6 +32,8 @@ class PublicHelpScreen extends StatelessWidget {
     required this.onRequestDisaster,
     this.liveWeather,
     this.onRefreshLocation,
+    this.safetyCheckIns = const [],
+    this.onPostCheckIn,
   });
 
   final List<HelpTicket> submittedTickets;
@@ -42,6 +46,96 @@ class PublicHelpScreen extends StatelessWidget {
   final VoidCallback onRequestDisaster;
   final DistrictWeather? liveWeather;
   final VoidCallback? onRefreshLocation;
+  final List<SafetyCheckIn> safetyCheckIns;
+  final ValueChanged<SafetyCheckIn>? onPostCheckIn;
+
+  void _openCheckInSheet(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final locationCtrl = TextEditingController(
+      text: detectedLocation.displayLabel,
+    );
+    final noteCtrl = TextEditingController(
+      text: 'Safe indoors and reachable by phone.',
+    );
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          14,
+          20,
+          MediaQuery.viewInsetsOf(ctx).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Mark Myself Safe',
+              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                color: AppColors.navy,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Let your family and neighbours know you are safe right now.',
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Full Name / Family Name',
+                hintText: 'e.g. Meera & Family',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: locationCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Current Area / Camp',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: noteCtrl,
+              maxLines: 2,
+              decoration: const InputDecoration(labelText: 'Note'),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () {
+                final name = nameCtrl.text.trim();
+                if (name.isEmpty) return;
+                onPostCheckIn?.call(
+                  SafetyCheckIn(
+                    id: 'CHK-${DateTime.now().millisecondsSinceEpoch % 10000}',
+                    personName: name,
+                    locationLabel: locationCtrl.text.trim().isEmpty
+                        ? detectedLocation.displayLabel
+                        : locationCtrl.text.trim(),
+                    note: noteCtrl.text.trim(),
+                    timestamp: DateFormat('h:mm a').format(DateTime.now()),
+                  ),
+                );
+                Navigator.of(ctx).pop();
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.green,
+                minimumSize: const Size.fromHeight(48),
+              ),
+              icon: const Icon(Icons.verified_user_rounded),
+              label: const Text('Post "I Am Safe" Update'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _pickDistrict(BuildContext context) async {
     final chosen = await showDistrictPickerSheet(
@@ -121,6 +215,116 @@ class PublicHelpScreen extends StatelessWidget {
           badgeColor: AppColors.emergencyRed,
           filled: true,
           onTap: onRequestDisaster,
+        ),
+        const SizedBox(height: 14),
+
+        // "I am Safe" check-in feature moved to Home tab
+        AppCard(
+          borderColor: AppColors.greenBorder,
+          backgroundColor: AppColors.greenSoft,
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.green,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.verified_user_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Are you safe right now?',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: AppColors.navy,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14.5,
+                          ),
+                        ),
+                        Text(
+                          showMalayalam
+                              ? 'ഞാൻ സുരക്ഷിതനാണ് · കുടുംബത്തെ അറിയിക്കുക'
+                              : 'Share a quick status check-in with family & neighbours',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (safetyCheckIns.isNotEmpty)
+                    StatusPill.verified('${safetyCheckIns.length} SAFE'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => _openCheckInSheet(context),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.green,
+                  minimumSize: const Size.fromHeight(46),
+                ),
+                icon: const Icon(Icons.favorite_rounded, size: 18),
+                label: const Text('I am Safe'),
+              ),
+              if (safetyCheckIns.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.greenBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColors.green,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Latest: ${safetyCheckIns.first.personName} · ${safetyCheckIns.first.locationLabel}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        safetyCheckIns.first.timestamp,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: 22),
 

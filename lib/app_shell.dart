@@ -26,6 +26,7 @@ import 'services/location_service.dart';
 import 'services/weather_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/brand_app_bar.dart';
+import 'widgets/login_sheet.dart';
 import 'widgets/request_modals.dart';
 import 'widgets/volunteer_registration_sheet.dart';
 
@@ -75,6 +76,7 @@ class _AppShellState extends State<AppShell> {
   late List<RadioTransmission> _transmissions =
       MockData.initialTransmissions();
   late List<CampSupplyNeed> _campSupplies = CommunityMockData.initialSupplies();
+  late List<SupplyOffer> _supplyOffers = CommunityMockData.initialOffers();
   late List<SafetyCheckIn> _safetyCheckIns =
       CommunityMockData.initialCheckIns();
   late List<OrganizationProfile> _organizations =
@@ -216,6 +218,26 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  void _addSupplyOffer(SupplyOffer offer) {
+    setState(() {
+      _supplyOffers = [offer, ..._supplyOffers];
+    });
+    _showMessage(
+      'Supply offer posted: ${offer.itemName} (${offer.quantityLabel}).',
+      backgroundColor: AppColors.green,
+    );
+  }
+
+  void _addSupplyRequest(CampSupplyNeed request) {
+    setState(() {
+      _campSupplies = [request, ..._campSupplies];
+    });
+    _showMessage(
+      'Supply request posted: ${request.itemName}.',
+      backgroundColor: AppColors.amber,
+    );
+  }
+
   void _postCheckIn(SafetyCheckIn checkIn) {
     setState(() {
       _safetyCheckIns = [checkIn, ..._safetyCheckIns];
@@ -240,14 +262,18 @@ class _AppShellState extends State<AppShell> {
         builder: (_) => StatefulBuilder(
           builder: (ctx, setModalState) => CommunityHubScreen(
             supplies: _campSupplies,
-            checkIns: _safetyCheckIns,
+            offers: _supplyOffers,
             defaultLocation: _detectedLocation.displayLabel,
             onPledgeSupply: (item) {
               _pledgeSupply(item);
               setModalState(() {});
             },
-            onPostCheckIn: (entry) {
-              _postCheckIn(entry);
+            onAddOffer: (offer) {
+              _addSupplyOffer(offer);
+              setModalState(() {});
+            },
+            onAddSupplyRequest: (req) {
+              _addSupplyRequest(req);
               setModalState(() {});
             },
           ),
@@ -312,7 +338,35 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Future<void> _openOrgPortalRoute({bool openCreateOrgOnLaunch = false}) {
+  Future<void> _openLoginSheet({
+    LoginAccountType initialType = LoginAccountType.volunteer,
+  }) async {
+    final result = await showLoginSheet(
+      context,
+      organizations: _organizations,
+      currentVolunteer: _profile,
+      initialType: initialType,
+    );
+    if (result == null || !mounted) return;
+    if (result.type == LoginAccountType.organization &&
+        result.organization != null) {
+      await _openOrgPortalRoute(initialOrgId: result.organization!.id);
+      return;
+    }
+    setState(() {
+      _isVolunteerMode = true;
+      _volunteerIndex = 0;
+    });
+    _showMessage(
+      'Logged in as Volunteer (${result.username}).',
+      backgroundColor: AppColors.green,
+    );
+  }
+
+  Future<void> _openOrgPortalRoute({
+    bool openCreateOrgOnLaunch = false,
+    String? initialOrgId,
+  }) {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StatefulBuilder(
@@ -321,6 +375,7 @@ class _AppShellState extends State<AppShell> {
             volunteers: _orgVolunteers,
             certificates: _certificates,
             openCreateOrgOnLaunch: openCreateOrgOnLaunch,
+            initialOrgId: initialOrgId,
             onCreateOrganization: (org) {
               setState(() => _organizations = [..._organizations, org]);
               setModalState(() {});
@@ -618,6 +673,8 @@ class _AppShellState extends State<AppShell> {
         onRequestBlood: _openBloodModal,
         onRequestFood: _openFoodModal,
         onRequestDisaster: _openDisasterModal,
+        safetyCheckIns: _safetyCheckIns,
+        onPostCheckIn: _postCheckIn,
       ),
       AlertsWeatherScreen(
         selectedDistrict: _selectedDistrict,
@@ -637,9 +694,9 @@ class _AppShellState extends State<AppShell> {
         onJoinAsVolunteer: () => _openRegistration(editingExisting: false),
         onRegisterOrganization: () =>
             _openOrgPortalRoute(openCreateOrgOnLaunch: true),
+        onOpenLogin: _openLoginSheet,
         onOpenMap: _openMapRoute,
         onOpenCommunityHub: _openCommunityHubRoute,
-        onOpenOrgPortal: _openOrgPortalRoute,
       ),
     ];
 

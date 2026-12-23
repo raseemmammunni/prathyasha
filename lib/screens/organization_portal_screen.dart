@@ -22,6 +22,7 @@ class OrganizationPortalScreen extends StatefulWidget {
     required this.onBulkAddVolunteers,
     required this.onIssueCertificate,
     this.openCreateOrgOnLaunch = false,
+    this.initialOrgId,
   });
 
   final List<OrganizationProfile> organizations;
@@ -34,6 +35,7 @@ class OrganizationPortalScreen extends StatefulWidget {
   final ValueChanged<List<OrgVolunteerRecord>> onBulkAddVolunteers;
   final ValueChanged<AppreciationCertificate> onIssueCertificate;
   final bool openCreateOrgOnLaunch;
+  final String? initialOrgId;
 
   @override
   State<OrganizationPortalScreen> createState() =>
@@ -42,7 +44,8 @@ class OrganizationPortalScreen extends StatefulWidget {
 
 class _OrganizationPortalScreenState extends State<OrganizationPortalScreen> {
   _OrgPortalTab _tab = _OrgPortalTab.dashboard;
-  late String _selectedOrgId = widget.organizations.first.id;
+  late String _selectedOrgId =
+      widget.initialOrgId ?? widget.organizations.first.id;
 
   final TextEditingController _bulkController = TextEditingController();
   bool _preVerifyBulk = true;
@@ -99,19 +102,22 @@ class _OrganizationPortalScreenState extends State<OrganizationPortalScreen> {
   Future<void> _openCreateOrgSheet() async {
     final formKey = GlobalKey<FormState>();
     final nameCtrl = TextEditingController();
-    final catCtrl = TextEditingController(text: 'Civic Relief Organization');
+    var selectedCategory = kOrganizationCategories.first;
     final distCtrl = TextEditingController(text: 'Kozhikode');
     final regNoCtrl = TextEditingController();
+    final addressCtrl = TextEditingController();
     final authNameCtrl = TextEditingController();
     final authTitleCtrl = TextEditingController(text: 'President / Coordinator');
     final phoneCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
+    final passwordCtrl = TextEditingController();
 
     final created = await showModalBottomSheet<OrganizationProfile>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (ctx) => Padding(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -150,43 +156,109 @@ class _OrganizationPortalScreenState extends State<OrganizationPortalScreen> {
                     key: formKey,
                     child: Column(
                       children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.emergencyRedSoft,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.emergencyRedBorder,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.verified_user_outlined,
+                                size: 16,
+                                color: AppColors.emergencyRed,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Registration Number & full Address are mandatory for all organizations (including News / Media organizations).',
+                                  style: Theme.of(ctx).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.emergencyRed,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         TextFormField(
                           controller: nameCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'Organization Name',
-                            hintText: 'e.g. Kozhikode Trauma Care Trust',
+                            labelText: 'Organization Name *',
+                            hintText: 'e.g. Malabar Care Trust / Kerala News Desk',
                           ),
                           validator: (v) => (v == null || v.trim().length < 2)
                               ? 'Enter organization name'
                               : null,
                         ),
                         const SizedBox(height: 10),
-                        TextFormField(
-                          controller: catCtrl,
+                        DropdownButtonFormField<String>(
+                          initialValue: selectedCategory,
                           decoration: const InputDecoration(
-                            labelText: 'Category / Focus',
+                            labelText: 'Organization Type / Category *',
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        TextFormField(
-                          controller: distCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Primary District(s)',
-                          ),
+                          items: kOrganizationCategories
+                              .map(
+                                (cat) => DropdownMenuItem<String>(
+                                  value: cat,
+                                  child: Text(cat),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) {
+                              setSheetState(() => selectedCategory = v);
+                            }
+                          },
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
                           controller: regNoCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'Registration / Trust No.',
-                            hintText: 'e.g. KL/KKD/2026/104',
+                            labelText: 'Registration Number * (Mandatory)',
+                            hintText: 'e.g. KL/KKD/2026/104 or RNI/PRGI Reg No.',
+                            helperText:
+                                'Required: Trust/Society/NGO/Hospital or Press/News RNI registration no.',
                           ),
+                          validator: (v) => (v == null || v.trim().length < 4)
+                              ? 'Mandatory: Enter official Registration Number'
+                              : null,
+                        ),
+                        const SizedBox(height: 10),
+                        TextFormField(
+                          controller: addressCtrl,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                            labelText: 'Full Official Address * (Mandatory)',
+                            hintText:
+                                'Building, Street, Area, District, Kerala, PIN code',
+                          ),
+                          validator: (v) => (v == null || v.trim().length < 6)
+                              ? 'Mandatory: Enter complete organization address'
+                              : null,
+                        ),
+                        const SizedBox(height: 10),
+                        TextFormField(
+                          controller: distCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Primary District(s) *',
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Enter primary district(s)'
+                              : null,
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
                           controller: authNameCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'Authorized Authority Name',
+                            labelText: 'Authorized Authority Name *',
                             hintText: 'e.g. Dr. Fasil Rahman',
                           ),
                           validator: (v) => (v == null || v.trim().length < 2)
@@ -205,16 +277,36 @@ class _OrganizationPortalScreenState extends State<OrganizationPortalScreen> {
                           controller: phoneCtrl,
                           keyboardType: TextInputType.phone,
                           decoration: const InputDecoration(
-                            labelText: 'Official Contact Phone',
+                            labelText: 'Official Contact Phone *',
+                            hintText: '+91 98470 00000',
                           ),
+                          validator: (v) => (v == null || v.trim().length < 8)
+                              ? 'Enter valid official contact phone'
+                              : null,
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
                           controller: emailCtrl,
                           keyboardType: TextInputType.emailAddress,
                           decoration: const InputDecoration(
-                            labelText: 'Official Email',
+                            labelText: 'Official Email (Login ID) *',
+                            hintText: 'admin@yourorg.org',
                           ),
+                          validator: (v) => (v == null || !v.contains('@'))
+                              ? 'Enter a valid official email address'
+                              : null,
+                        ),
+                        const SizedBox(height: 10),
+                        TextFormField(
+                          controller: passwordCtrl,
+                          obscureText: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Portal Login Password *',
+                            hintText: 'Minimum 4 characters',
+                          ),
+                          validator: (v) => (v == null || v.trim().length < 4)
+                              ? 'Set a login password (min 4 characters)'
+                              : null,
                         ),
                       ],
                     ),
@@ -233,25 +325,17 @@ class _OrganizationPortalScreenState extends State<OrganizationPortalScreen> {
                         OrganizationProfile(
                           id: 'ORG-${DateTime.now().millisecondsSinceEpoch % 10000}',
                           name: nameCtrl.text.trim(),
-                          category: catCtrl.text.trim().isEmpty
-                              ? 'Civic Relief Unit'
-                              : catCtrl.text.trim(),
-                          district: distCtrl.text.trim().isEmpty
-                              ? 'Kerala'
-                              : distCtrl.text.trim(),
-                          registrationNo: regNoCtrl.text.trim().isEmpty
-                              ? 'PENDING-REG'
-                              : regNoCtrl.text.trim(),
+                          category: selectedCategory,
+                          district: distCtrl.text.trim(),
+                          registrationNo: regNoCtrl.text.trim(),
+                          address: addressCtrl.text.trim(),
                           authorityName: authNameCtrl.text.trim(),
                           authorityTitle: authTitleCtrl.text.trim().isEmpty
                               ? 'Authorized Coordinator'
                               : authTitleCtrl.text.trim(),
-                          contactPhone: phoneCtrl.text.trim().isEmpty
-                              ? '+91 98470 00000'
-                              : phoneCtrl.text.trim(),
-                          officialEmail: emailCtrl.text.trim().isEmpty
-                              ? 'contact@org.kerala.example'
-                              : emailCtrl.text.trim(),
+                          contactPhone: phoneCtrl.text.trim(),
+                          officialEmail: emailCtrl.text.trim(),
+                          password: passwordCtrl.text.trim(),
                         ),
                       );
                     },
@@ -266,6 +350,7 @@ class _OrganizationPortalScreenState extends State<OrganizationPortalScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

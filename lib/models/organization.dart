@@ -19,6 +19,16 @@ enum VolunteerApprovalStatus {
   };
 }
 
+const List<String> kOrganizationCategories = [
+  'Civic Relief Organization',
+  'News / Media Organization',
+  'Youth Civic & Relief Unit',
+  'Disaster Rescue & 4x4 Unit',
+  'Palliative & Community Care',
+  'NGO / Charitable Trust',
+  'Hospital / Medical Unit',
+];
+
 class OrganizationProfile {
   const OrganizationProfile({
     required this.id,
@@ -30,6 +40,8 @@ class OrganizationProfile {
     required this.authorityTitle,
     required this.contactPhone,
     required this.officialEmail,
+    this.address = '',
+    this.password = 'org123',
     this.isVerifiedOrg = true,
   });
 
@@ -42,6 +54,8 @@ class OrganizationProfile {
   final String authorityTitle;
   final String contactPhone;
   final String officialEmail;
+  final String address;
+  final String password;
   final bool isVerifiedOrg;
 
   String get initials {
