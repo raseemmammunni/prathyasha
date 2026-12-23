@@ -90,13 +90,6 @@ class _AlertsWeatherScreenState extends State<AlertsWeatherScreen> {
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
-        EqualDateWeatherRow(
-          weather: weather,
-          onPickDistrict: _pickDistrict,
-          onWhatToDoNext: _scrollToActionGuide,
-        ),
-        const SizedBox(height: 10),
-
         // Live Open-Meteo source status + refresh button
         Row(
           children: [

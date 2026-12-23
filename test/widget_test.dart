@@ -230,34 +230,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2 / 4 READY'), findsOneWidget);
 
-      // --- Emergency Info tab + Toolkit + Relief Supplies + Combined Join Box ---
+      // --- Emergency Info tab (Urgent-first: Toolkit -> Helplines -> Camps -> Resources -> Join Box) ---
       await tester.tap(find.text('Emergency Info'));
       await tester.pumpAndSettle();
       expect(find.text('Emergency Toolkit'), findsOneWidget);
       expect(find.text('SOS Strobe'), findsOneWidget);
-      expect(find.text('Relief Supplies'), findsOneWidget);
       expect(find.text('Open Organization Dashboard'), findsNothing);
-      expect(find.text('Want to Help Neighbor'), findsOneWidget);
-      expect(find.text('Register as Organization'), findsOneWidget);
-      expect(find.text('Already registered? Login'), findsOneWidget);
-
-      // Open Relief Supplies (Willing to Give + Request tabs) and pledge +5 water cans
-      final suppliesBtn = find.text('Relief Supplies');
-      await tester.ensureVisible(suppliesBtn);
-      await tester.pumpAndSettle();
-      await tester.tap(suppliesBtn);
-      await tester.pumpAndSettle();
-      expect(find.text('Relief Supplies'), findsOneWidget);
-      expect(find.textContaining('Willing to Give ('), findsOneWidget);
-      await tester.tap(find.textContaining('Request ('));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Pledge +5').first);
-      await tester.pumpAndSettle();
-      expect(find.text('19 / 25 Cans'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
-      await tester.pumpAndSettle();
 
       final infoScroll = find
           .descendant(
@@ -278,13 +256,38 @@ void main() {
       expect(find.text('112'), findsOneWidget);
       expect(find.text('108'), findsOneWidget);
 
-      final joinVolunteerBtn = find.text('Want to Help Neighbor');
+      // Scroll down to secondary Community Resources -> Relief Supplies
+      final suppliesBtn = find.text('Relief Supplies');
       await tester.scrollUntilVisible(
-        joinVolunteerBtn,
-        -200,
+        suppliesBtn,
+        220,
         scrollable: infoScroll,
       );
       await tester.pumpAndSettle();
+      await tester.tap(suppliesBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('Relief Supplies'), findsOneWidget);
+      expect(find.textContaining('Willing to Give ('), findsOneWidget);
+      await tester.tap(find.textContaining('Request ('));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pledge +5').first);
+      await tester.pumpAndSettle();
+      expect(find.text('19 / 25 Cans'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
+      await tester.pumpAndSettle();
+
+      // Scroll down to combined Join Prathyasha box at bottom
+      final joinVolunteerBtn = find.text('Want to Help Neighbor');
+      await tester.scrollUntilVisible(
+        joinVolunteerBtn,
+        220,
+        scrollable: infoScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Register as Organization'), findsOneWidget);
+      expect(find.text('Already registered? Login'), findsOneWidget);
       await tester.tap(joinVolunteerBtn);
       await tester.pumpAndSettle();
 
@@ -525,12 +528,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(iAmSafeBtn, findsOneWidget);
 
-      // Navigate to Emergency Info -> Register as Organization
+      // Navigate to Emergency Info -> scroll to Register as Organization
       await tester.tap(find.text('Emergency Info'));
       await tester.pumpAndSettle();
       expect(find.text('Open Organization Dashboard'), findsNothing);
+      final infoScroll = find
+          .descendant(
+            of: find.descendant(
+              of: find.byType(EmergencyInfoScreen),
+              matching: find.byType(ListView),
+            ).first,
+            matching: find.byType(Scrollable),
+          )
+          .first;
       final regOrgBtn = find.text('Register as Organization');
-      await tester.ensureVisible(regOrgBtn);
+      await tester.scrollUntilVisible(
+        regOrgBtn,
+        240,
+        scrollable: infoScroll,
+      );
       await tester.pumpAndSettle();
       await tester.tap(regOrgBtn);
       await tester.pumpAndSettle();
@@ -579,7 +595,16 @@ void main() {
       // Go back and test Login as that newly registered Organization
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Already registered? Login'));
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).clearSnackBars();
+      await tester.pumpAndSettle();
+      final loginBtn = find.text('Already registered? Login');
+      await tester.scrollUntilVisible(
+        loginBtn,
+        150,
+        scrollable: infoScroll,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(loginBtn);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Organization'));
       await tester.pumpAndSettle();

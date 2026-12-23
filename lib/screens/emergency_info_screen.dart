@@ -71,7 +71,186 @@ class EmergencyInfoScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Single combined Join & Registration Box
+        // 1. URGENT: Emergency Utility Toolkit (SOS Strobe, Torch, GPS SMS, WhatsApp)
+        AppCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Emergency Toolkit',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: AppColors.navy,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Spacer(),
+                  StatusPill.urgent('1-TAP TOOLS'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ToolTile(
+                      icon: Icons.flare_rounded,
+                      label: 'SOS Strobe',
+                      color: AppColors.emergencyRed,
+                      bg: AppColors.emergencyRedSoft,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              const SosStrobeScreen(initialTorchMode: false),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ToolTile(
+                      icon: Icons.flashlight_on_rounded,
+                      label: 'Torch',
+                      color: AppColors.navy,
+                      bg: AppColors.navySoft,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              const SosStrobeScreen(initialTorchMode: true),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ToolTile(
+                      icon: Icons.sms_outlined,
+                      label: 'GPS SMS',
+                      color: AppColors.amberDark,
+                      bg: AppColors.amberSoft,
+                      onTap: () => EmergencyActions.sendGpsSms(
+                        context,
+                        location: location,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ToolTile(
+                      icon: Icons.share_location_rounded,
+                      label: 'WhatsApp',
+                      color: AppColors.green,
+                      bg: AppColors.greenSoft,
+                      onTap: () => EmergencyActions.shareWhatsAppSos(
+                        context,
+                        location: location,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+
+        // 2. URGENT: Kerala Emergency Helplines
+        Text(
+          'Kerala Emergency Helplines',
+          style: theme.textTheme.titleLarge?.copyWith(color: AppColors.navy),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Tap any helpline to dial immediately',
+          style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+        ),
+        const SizedBox(height: 10),
+
+        for (var i = 0; i < helplines.length; i++) ...[
+          _HelplineCard(
+            helpline: helplines[i],
+            onTap: () => EmergencyActions.callNumber(
+              context,
+              number: helplines[i].number,
+              label: helplines[i].title,
+            ),
+          ),
+          if (i < helplines.length - 1) const SizedBox(height: 10),
+        ],
+        const SizedBox(height: 22),
+
+        // 3. URGENT: Nearby Relief Camps & Hospitals
+        Text(
+          'Nearby Relief Camps & Hospitals',
+          style: theme.textTheme.titleLarge?.copyWith(color: AppColors.navy),
+        ),
+        const SizedBox(height: 10),
+
+        for (var i = 0; i < places.length; i++) ...[
+          _ReliefPlaceCard(place: places[i]),
+          if (i < places.length - 1) const SizedBox(height: 10),
+        ],
+
+        // 4. SECONDARY: Community Resources (Relief Map & Relief Supplies)
+        if (onOpenMap != null || onOpenCommunityHub != null) ...[
+          const SizedBox(height: 22),
+          AppCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Community Resources',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.navy,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Live shelter map & supply donations/requests',
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (onOpenMap != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: onOpenMap,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                          ),
+                          icon: const Icon(Icons.map_outlined, size: 17),
+                          label: const Text('Relief Map'),
+                        ),
+                      ),
+                    if (onOpenMap != null && onOpenCommunityHub != null)
+                      const SizedBox(width: 10),
+                    if (onOpenCommunityHub != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: onOpenCommunityHub,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                          ),
+                          icon: const Icon(
+                            Icons.inventory_2_outlined,
+                            size: 17,
+                          ),
+                          label: const Text('Relief Supplies'),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 22),
+
+        // 5. SECONDARY: Single combined Join & Login Box
         AppCard(
           backgroundColor: AppColors.navy,
           borderColor: AppColors.navy,
@@ -160,150 +339,6 @@ class EmergencyInfoScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 18),
-
-        // Emergency Utility Toolkit (SOS Strobe, Torch, GPS SMS, WhatsApp)
-        AppCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Emergency Toolkit',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: AppColors.navy,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _ToolTile(
-                      icon: Icons.flare_rounded,
-                      label: 'SOS Strobe',
-                      color: AppColors.emergencyRed,
-                      bg: AppColors.emergencyRedSoft,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              const SosStrobeScreen(initialTorchMode: false),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _ToolTile(
-                      icon: Icons.flashlight_on_rounded,
-                      label: 'Torch',
-                      color: AppColors.navy,
-                      bg: AppColors.navySoft,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              const SosStrobeScreen(initialTorchMode: true),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _ToolTile(
-                      icon: Icons.sms_outlined,
-                      label: 'GPS SMS',
-                      color: AppColors.amberDark,
-                      bg: AppColors.amberSoft,
-                      onTap: () => EmergencyActions.sendGpsSms(
-                        context,
-                        location: location,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _ToolTile(
-                      icon: Icons.share_location_rounded,
-                      label: 'WhatsApp',
-                      color: AppColors.green,
-                      bg: AppColors.greenSoft,
-                      onTap: () => EmergencyActions.shareWhatsAppSos(
-                        context,
-                        location: location,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (onOpenMap != null || onOpenCommunityHub != null) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    if (onOpenMap != null)
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: onOpenMap,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 42),
-                          ),
-                          icon: const Icon(Icons.map_outlined, size: 17),
-                          label: const Text('Relief Map'),
-                        ),
-                      ),
-                    if (onOpenMap != null && onOpenCommunityHub != null)
-                      const SizedBox(width: 8),
-                    if (onOpenCommunityHub != null)
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: onOpenCommunityHub,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 42),
-                          ),
-                          icon: const Icon(
-                            Icons.inventory_2_outlined,
-                            size: 17,
-                          ),
-                          label: const Text('Relief Supplies'),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 22),
-
-        Text(
-          'Kerala Emergency Helplines',
-          style: theme.textTheme.titleLarge?.copyWith(color: AppColors.navy),
-        ),
-        const SizedBox(height: 10),
-
-        for (var i = 0; i < helplines.length; i++) ...[
-          _HelplineCard(
-            helpline: helplines[i],
-            onTap: () => EmergencyActions.callNumber(
-              context,
-              number: helplines[i].number,
-              label: helplines[i].title,
-            ),
-          ),
-          if (i < helplines.length - 1) const SizedBox(height: 10),
-        ],
-        const SizedBox(height: 24),
-
-        Text(
-          'Nearby Relief Camps & Hospitals',
-          style: theme.textTheme.titleLarge?.copyWith(color: AppColors.navy),
-        ),
-        const SizedBox(height: 10),
-
-        for (var i = 0; i < places.length; i++) ...[
-          _ReliefPlaceCard(place: places[i]),
-          if (i < places.length - 1) const SizedBox(height: 10),
-        ],
       ],
     );
   }

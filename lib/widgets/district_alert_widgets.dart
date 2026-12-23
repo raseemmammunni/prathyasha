@@ -275,256 +275,6 @@ class _LiveClockDistrictStripState extends State<LiveClockDistrictStrip> {
   }
 }
 
-/// Side-by-side Date & Time box and Weather box with identical width and height.
-class EqualDateWeatherRow extends StatefulWidget {
-  const EqualDateWeatherRow({
-    super.key,
-    required this.weather,
-    required this.onPickDistrict,
-    required this.onWhatToDoNext,
-  });
-
-  final DistrictWeather weather;
-  final VoidCallback onPickDistrict;
-  final VoidCallback onWhatToDoNext;
-
-  @override
-  State<EqualDateWeatherRow> createState() => _EqualDateWeatherRowState();
-}
-
-class _EqualDateWeatherRowState extends State<EqualDateWeatherRow> {
-  static final DateFormat _timeFmt = DateFormat('h:mm a');
-  static final DateFormat _dayFmt = DateFormat('EEEE');
-  static final DateFormat _dateFmt = DateFormat('d MMM yyyy');
-
-  late DateTime _now;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _now = DateTime.now();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      final next = DateTime.now();
-      if (next.minute != _now.minute ||
-          next.hour != _now.hour ||
-          next.day != _now.day) {
-        setState(() => _now = next);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final w = widget.weather;
-    final level = w.alertLevel;
-    final fg = level.onHero;
-    final isYellow = level == AlertLevel.yellow;
-    final mutedFg = fg.withValues(alpha: isYellow ? 0.8 : 0.86);
-    const double boxHeight = 148;
-
-    return Row(
-      children: [
-        // Box 1: Date & Time (exact same width & height as Weather box)
-        Expanded(
-          child: InkWell(
-            onTap: widget.onPickDistrict,
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              height: boxHeight,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.navy,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.navy),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.calendar_today_rounded,
-                        size: 13,
-                        color: Colors.white70,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        'DATE & TIME',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: Colors.white70,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _timeFmt.format(_now),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          height: 1.05,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _dayFmt.format(_now),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
-                      ),
-                      Text(
-                        _dateFmt.format(_now),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white70,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_rounded,
-                        size: 12,
-                        color: Colors.white70,
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        child: Text(
-                          w.district,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: Colors.white,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        // Box 2: Weather (exact same width & height as Date & Time box)
-        Expanded(
-          child: InkWell(
-            onTap: widget.onWhatToDoNext,
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              height: boxHeight,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [level.color, level.gradientEnd],
-                ),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        level == AlertLevel.green
-                            ? Icons.wb_sunny_rounded
-                            : Icons.thunderstorm_rounded,
-                        size: 13,
-                        color: fg,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          level.badgeLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: fg,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${w.temperatureC}°C',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: fg,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          height: 1.05,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        w.condition,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: fg,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    '${w.rainfall24hMm.toStringAsFixed(1)} mm · ${w.windKmh} km/h',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: mutedFg,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Compact one-tap Live Alert Status Pill shown at the top of Get Help / Dispatch.
 class CompactAlertBannerPill extends StatelessWidget {
   const CompactAlertBannerPill({
@@ -627,8 +377,9 @@ class CompactAlertBannerPill extends StatelessWidget {
   }
 }
 
-/// Gradient hero banner color-coded to the official IMD/KSDMA alert level.
-class HeroDistrictAlertBanner extends StatelessWidget {
+/// Single unified gradient hero banner color-coded to the official IMD/KSDMA
+/// alert level, combining live Date & Time with district weather and metrics.
+class HeroDistrictAlertBanner extends StatefulWidget {
   const HeroDistrictAlertBanner({
     super.key,
     required this.weather,
@@ -641,8 +392,44 @@ class HeroDistrictAlertBanner extends StatelessWidget {
   final VoidCallback onPickDistrict;
 
   @override
+  State<HeroDistrictAlertBanner> createState() =>
+      _HeroDistrictAlertBannerState();
+}
+
+class _HeroDistrictAlertBannerState extends State<HeroDistrictAlertBanner> {
+  static final DateFormat _timeFmt = DateFormat('h:mm a');
+  static final DateFormat _dateFmt = DateFormat('EEEE, d MMM yyyy');
+
+  late DateTime _now;
+  Timer? _clockTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _now = DateTime.now();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final current = DateTime.now();
+      if (current.minute != _now.minute ||
+          current.hour != _now.hour ||
+          current.day != _now.day) {
+        setState(() => _now = current);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final weather = widget.weather;
+    final onWhatToDoNext = widget.onWhatToDoNext;
+    final onPickDistrict = widget.onPickDistrict;
     final level = weather.alertLevel;
     final fg = level.onHero;
     final isYellow = level == AlertLevel.yellow;
@@ -650,6 +437,9 @@ class HeroDistrictAlertBanner extends StatelessWidget {
     final chipBg = isYellow
         ? Colors.black.withValues(alpha: 0.08)
         : Colors.white.withValues(alpha: 0.16);
+    final chipBorder = isYellow
+        ? Colors.black.withValues(alpha: 0.12)
+        : Colors.white.withValues(alpha: 0.22);
 
     return Container(
       decoration: BoxDecoration(
@@ -658,138 +448,189 @@ class HeroDistrictAlertBanner extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [level.color, level.gradientEnd],
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
       ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
+          Positioned(
+            right: -36,
+            top: -36,
+            child: IgnorePointer(
+              child: Container(
+                width: 140,
+                height: 140,
                 decoration: BoxDecoration(
-                  color: chipBg,
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      level == AlertLevel.green
-                          ? Icons.verified_rounded
-                          : Icons.warning_amber_rounded,
-                      size: 13,
-                      color: fg,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${level.badgeLabel} · ${level.actionTagline.toUpperCase()}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: fg,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.45,
-                      ),
-                    ),
-                  ],
+                  shape: BoxShape.circle,
+                  color: (isYellow ? Colors.black : Colors.white)
+                      .withValues(alpha: 0.07),
                 ),
               ),
-              const Spacer(),
-              InkWell(
-                onTap: onPickDistrict,
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: chipBg,
-                    borderRadius: BorderRadius.circular(AppRadii.pill),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.swap_horiz_rounded, size: 14, color: fg),
-                      const SizedBox(width: 3),
-                      Text(
-                        'Change',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: fg,
-                          fontSize: 10,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top Row: Alert level badge + Change district button
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: chipBg,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                        border: Border.all(color: chipBorder),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            level == AlertLevel.green
+                                ? Icons.verified_rounded
+                                : Icons.warning_amber_rounded,
+                            size: 13,
+                            color: fg,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${level.badgeLabel} · ${level.actionTagline.toUpperCase()}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: fg,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    InkWell(
+                      onTap: onPickDistrict,
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: chipBg,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                          border: Border.all(color: chipBorder),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.swap_horiz_rounded, size: 14, color: fg),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Change',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: fg,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      weather.district,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: fg,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      weather.condition,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: mutedFg,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      weather.zoneNote,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: mutedFg,
-                        fontSize: 11.5,
-                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '${weather.temperatureC}°C',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: fg,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w800,
-                      height: 1.0,
+                const SizedBox(height: 14),
+
+                // Main Focal Row: Live Date & Time + District Weather
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _timeFmt.format(_now),
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: fg,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
+                              height: 1.05,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _dateFmt.format(_now),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: mutedFg,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.location_on_rounded, size: 13, color: fg),
+                              const SizedBox(width: 3),
+                              Flexible(
+                                child: Text(
+                                  weather.district,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color: fg,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    level.rainfallRange,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: mutedFg,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${weather.temperatureC}°C',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: fg,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            height: 1.0,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          weather.condition,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: fg,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          level.rainfallRange,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: mutedFg,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                  ],
+                ),
           const SizedBox(height: 14),
           // Metrics strip
           Row(
@@ -861,6 +702,9 @@ class HeroDistrictAlertBanner extends StatelessWidget {
                 label: const Text('What to Do Next'),
               ),
             ],
+          ),
+              ],
+            ),
           ),
         ],
       ),
